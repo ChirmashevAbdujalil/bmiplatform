@@ -1,8 +1,11 @@
-# BMI Platforma
+# ANDTI PLATFORM
 
-**Bitiruv malakaviy ishlari, ilmiy faoliyat va talabalar turar joyi monitoringining yagona tizimi** — Python / Django.
+**Andijon davlat texnika instituti platformalarining yagona markazi** — Python / Django.
 
-Platforma ikki tizimni bitta hisob va bitta kabinetga birlashtiradi:
+Kirgandan keyin foydalanuvchi **bosh sahifaga (portal)** tushadi: markazda rolga ochiq platformalar tugma
+sifatida chiqadi — **BMI bo‘limi** va **Ijara bo‘limi**. Platforma ichida chap menyu va bosh sahifa faqat
+o‘sha platformaga tegishli bo‘ladi. Yuqori chapdagi almashtirgich orqali platformalar o‘rtasida bir bosishda
+o‘tiladi. Hozirgi platformalar:
 
 1. **BMI va ilmiy faoliyat** — diplom ishi mavzusi va ilmiy rahbarni biriktirish, kafedra → dekanat →
    ta’lim sifati bo‘limi elektron kelishuvi, QR-kodli tasdiqlangan hujjatlar, ilmiy ishlarni markazlashgan baholash.
@@ -11,9 +14,16 @@ Platforma ikki tizimni bitta hisob va bitta kabinetga birlashtiradi:
    rasmiy dalolatnoma (akt), xavfli holatlarda avtomatik topshiriq, xarita, Excel import/eksport va
    vazirlik uchun 4 varaqli hisobot.
 
-Bitta login-parol bilan kirgan foydalanuvchi o‘z roliga tegishli **ikkala modul** imkoniyatlaridan bir vaqtda
-foydalanadi: masalan, o‘qituvchi — ham ilmiy rahbar (BMI, ilmiy ishlar), ham tyutor (talabalar uyini o‘rganish);
-talaba — bitta kabinetda mavzusi, ilmiy rahbari, tasdiqlangan hujjati, ilmiy ballari va turar joy holatini ko‘radi.
+Bitta login-parol bilan kirgan foydalanuvchi o‘z roliga tegishli barcha platformalardan foydalanadi: masalan,
+o‘qituvchi BMI bo‘limida ilmiy rahbar, Ijara bo‘limida tyutor; talaba BMI bo‘limida mavzusi, ilmiy rahbari,
+hujjati va ballarini, Ijara bo‘limida turar joyi, tyutori va aktlarini ko‘radi.
+
+### Yangi platforma qo‘shish
+
+Platformalar `core/modules.py` dagi reyestrda e’lon qilinadi. Har bir platforma — `Module` klassi: nomi,
+ikonkasi, rangi, kimga ochiqligi (`allowed`), chap menyusi (`menu`) va portal kartasidagi ko‘rsatkichlari
+(`stats`). Yangi platforma uchun Django ilovasini yarating, URL’larini ulang, `Module` klassini yozib
+`MODULES` ro‘yxatiga qo‘shing — portal, menyu va almashtirgich avtomatik yangilanadi.
 
 ## Ishga tushirish
 
@@ -25,7 +35,7 @@ python manage.py seed_demo          # ixtiyoriy: demo ma’lumotlar (parol: demo
 python manage.py runserver
 ```
 
-Brauzerda: <http://127.0.0.1:8000>. Haqiqiy ishga tushirish uchun `python manage.py createsuperuser`
+Brauzerda: <http://127.0.0.1:8000> (portal), `/bmi/` — BMI bo‘limi, `/turar-joy/` — Ijara bo‘limi. Haqiqiy ishga tushirish uchun `python manage.py createsuperuser`
 bilan administrator yarating va **Tuzilma** bo‘limida fakultet/kafedralarni kiriting.
 
 Testlar: `python manage.py test`
@@ -126,7 +136,7 @@ Word faylda yuklab olinadi; foydalanuvchi birinchi kirishda parolni almashtirish
 
 | O‘zgaruvchi | Ma’nosi |
 |---|---|
-| `BMI_UNIVERSITY_NAME` | Hujjatlar va sarlavhalardagi OTM nomi |
+| `BMI_UNIVERSITY_NAME` | Hujjatlar va sarlavhalardagi OTM nomi (standart: Andijon davlat texnika instituti) |
 | `BMI_SITE_URL` | QR-kod uchun platforma manzili (masalan `https://bmi.univ.uz`) |
 | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | Django sozlamalari |
 

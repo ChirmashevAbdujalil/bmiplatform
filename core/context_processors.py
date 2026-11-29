@@ -37,4 +37,14 @@ def platform(request):
 
         badges["housing"] = scope_houses(user).filter(rating="xavfli").count()
     ctx["badges"] = badges
+
+    # Platformalar (modullar): joriy modul, uning menyusi va modul almashtirgich
+    from .modules import available_modules, detect_module
+
+    module = detect_module(request)
+    ctx["modules"] = available_modules(user)
+    ctx["current_module"] = module
+    ctx["nav_sections"] = module.menu(user, badges) if module else []
+    match = getattr(request, "resolver_match", None)
+    ctx["current_view"] = f"{match.namespace}:{match.url_name}" if match else ""
     return ctx

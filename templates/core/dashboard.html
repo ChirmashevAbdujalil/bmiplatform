@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load bmi %}
 {% block title %}Bosh sahifa{% endblock %}
-{% block page_title %}Xush kelibsiz, {{ request.user.first_name|default:request.user.username }}!{% endblock %}
+{% block page_title %}BMI va ilmiy faoliyat — bosh sahifa{% endblock %}
 {% block content %}
 {% with u=request.user %}
 <div class="row g-3 mb-4">
@@ -15,26 +15,6 @@
   <div class="col-sm-6 col-xl-3"><div class="stat-card tone-navy"><div class="stat-icon"><i class="bi bi-people"></i></div><div class="stat-value">{{ students_count }}</div><div class="stat-label">Talabalar · {{ teachers_count }} o‘qituvchi</div></div></div>
 </div>
 
-{% if housing %}
-<div class="card mb-4">
-  <div class="card-header justify-content-between"><span><i class="bi bi-house-heart"></i> Talabalar turar joyi monitoringi</span><a href="{% url 'housing:monitoring' %}" class="small">Monitoringga o‘tish <i class="bi bi-chevron-right"></i></a></div>
-  <div class="card-body">
-    <div class="row g-3 align-items-center">
-      <div class="col-lg-7"><div class="row g-2 text-center">
-        <div class="col-3"><div class="p-2 rounded-3" style="background:#eef2f8"><div class="fs-5 fw-bold">{{ housing.stats.total }}</div><div class="small text-muted">Talabalar</div></div></div>
-        <div class="col-3"><div class="p-2 rounded-3" style="background:#e3f3ea"><div class="fs-5 fw-bold text-success">{{ housing.stats.inspected }}</div><div class="small text-muted">O‘rganilgan</div></div></div>
-        <div class="col-3"><div class="p-2 rounded-3" style="background:#fdf3e1"><div class="fs-5 fw-bold" style="color:var(--warning)">{{ housing.stats.uninspected }}</div><div class="small text-muted">O‘rganilmagan</div></div></div>
-        <div class="col-3"><a href="{% url 'housing:problems' %}" class="text-reset"><div class="p-2 rounded-3" style="background:#fbe6e4"><div class="fs-5 fw-bold text-danger">{{ housing.stats.problems }}</div><div class="small text-muted">Xavfli / ogoh.</div></div></a></div>
-      </div></div>
-      <div class="col-lg-5">
-        <div class="d-flex justify-content-between small mb-1"><span>Qamrov</span><strong>{{ housing.stats.coverage }}%</strong></div>
-        <div class="progress mb-2"><div class="progress-bar" style="width:{{ housing.stats.coverage }}%"></div></div>
-        <div class="small text-muted">Ochiq muammolar: <strong>{{ housing.open_problems }}</strong>{% for a in housing.recent_acts %}{% if forloop.first %} · Oxirgi akt: {% endif %}<a href="{% url 'housing:act' a.pk %}">{{ a.act_number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>
-      </div>
-    </div>
-  </div>
-</div>
-{% endif %}
 
 <div class="row g-4">
   <div class="col-xl-8">
@@ -110,7 +90,6 @@
           <a href="{% url 'research:criteria' %}" class="btn btn-light text-start"><i class="bi bi-sliders me-2"></i>Baholash mezonlari</a>
         {% endif %}
         {% if not u.is_rector %}<a href="{% url 'research:list' %}?mine=1" class="btn btn-light text-start"><i class="bi bi-award me-2"></i>Ilmiy ishlarni baholash</a>{% endif %}
-        {% if u.has_housing %}<a href="{% url 'housing:analytics' %}" class="btn btn-light text-start"><i class="bi bi-house-heart me-2"></i>Turar joy tahliliy hisoboti</a>{% endif %}
         <a href="{% url 'theses:export' %}?format=docx" class="btn btn-gold text-start"><i class="bi bi-download me-2"></i>Tasdiqlangan ro‘yxat (Word)</a>
         <a href="{% url 'core:statistics' %}" class="btn btn-light text-start"><i class="bi bi-bar-chart-line me-2"></i>Statistika</a>
       </div>

@@ -47,7 +47,7 @@ def _can_decide(user, thesis):
 def thesis_list(request):
     user = request.user
     if user.is_student:
-        return redirect("accounts:student_detail", user.pk)
+        return redirect("core:bmi")
     qs, active = _filtered(request)
     qs = qs.order_by("department__name", "student__student_profile__course",
                      "student__student_profile__group_name", "student__last_name")

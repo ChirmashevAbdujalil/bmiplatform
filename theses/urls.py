@@ -5,7 +5,7 @@ from . import views
 app_name = "theses"
 
 urlpatterns = [
-    path("", views.thesis_list, name="list"),
+    path("mavzular/", views.thesis_list, name="list"),
     path("biriktirish/", views.thesis_form, name="create"),
     path("import/", views.thesis_import, name="import"),
     path("ommaviy/", views.thesis_bulk, name="bulk"),

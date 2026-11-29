@@ -26,15 +26,35 @@ from .stats import annotate_teacher_stats
 
 @login_required
 def dashboard(request):
-    user = request.user
-    if user.is_student:
-        from accounts.views import student_detail
+    """ANDTI PLATFORM bosh sahifasi: foydalanuvchiga ochiq platformalar (BMI, Ijara, ...) tugmalari."""
+    from .modules import available_modules
 
-        return student_detail(request, user.pk)
+    user = request.user
+    tiles = []
+    for module in available_modules(user):
+        try:
+            stats = module.stats(user)
+        except Exception:  # noqa: BLE001 — bitta modul xatosi portalni to‘xtatmasin
+            stats = []
+        tiles.append({"module": module, "stats": stats})
+    return render(request, "core/portal.html", {
+        "tiles": tiles,
+        "recent_notifications": user.notifications.all()[:5],
+    })
+
+
+@login_required
+def bmi_dashboard(request):
+    """BMI va ilmiy faoliyat bo‘limining bosh sahifasi (faqat shu platforma ma’lumotlari)."""
+    user = request.user
+    if not user.has_bmi:
+        return redirect("core:dashboard")
+    if user.is_student:
+        from accounts.views import student_bmi
+
+        return student_bmi(request)
     if user.is_teacher:
         return _teacher_dashboard(request)
-    if user.is_moderator:
-        return redirect("housing:monitoring")
 
     theses = scope_theses(user)
     works = scope_works(user)
@@ -61,50 +81,28 @@ def dashboard(request):
     elif user.is_sifat or user.is_admin_role:
         ctx["awaiting_theses"] = theses.filter(status=Thesis.Status.PENDING, sifat_decision="").count()
     ctx["pending_theses"] = theses.filter(status=Thesis.Status.PENDING).order_by("sent_at")[:6]
-    if user.has_housing:
-        ctx["housing"] = _housing_block(user)
     return render(request, "core/dashboard.html", ctx)
 
 
-def _housing_block(user):
-    from housing.models import ProblemTask
-    from housing.permissions import scope_inspections, scope_problems, scope_residents
-    from housing.views import _status_counts
-
-    return {
-        "stats": _status_counts(scope_residents(user)),
-        "open_problems": scope_problems(user).exclude(status=ProblemTask.Status.HAL).count(),
-        "recent_acts": scope_inspections(user)[:3],
-    }
-
-
 def _teacher_dashboard(request):
-    """O‘qituvchining yagona kabineti: BMI rahbarligi, ilmiy ishlar va tyutorlik (turar joy)."""
-    from housing.models import ProblemTask
-    from housing.permissions import scope_inspections, scope_problems, scope_residents
-    from housing.views import _status_counts
-
+    """O‘qituvchining BMI kabineti: ilmiy rahbarlikdagi talabalar va ilmiy ishlar."""
     user = request.user
     theses = Thesis.objects.filter(supervisor=user).select_related("student", "student__student_profile")
-    works = ScientificWork.objects.filter(teacher=user)
+    works = ScientificWork.objects.filter(teacher=user).prefetch_related("students")
     approved = works.filter(status=ScientificWork.Status.APPROVED)
-    tutees = scope_residents(user).order_by("residence__status", "last_name")
     ranked = list(annotate_teacher_stats(User.objects.filter(role=User.Role.TEACHER, is_active=True,
                                                              department=user.department))
                   .order_by("-total_score").values_list("pk", flat=True))
     return render(request, "core/dashboard_teacher.html", {
         "theses": theses,
         "thesis_counts": dict(theses.values_list("status").annotate(c=Count("id"))),
+        "works": works[:6],
         "works_approved": approved.count(),
         "works_pending": works.filter(status=ScientificWork.Status.PENDING).count(),
         "works_returned": works.filter(status=ScientificWork.Status.RETURNED),
         "total_score": approved.aggregate(s=Sum("final_score"))["s"] or 0,
         "rank": ranked.index(user.pk) + 1 if user.pk in ranked else None,
         "rank_total": len(ranked),
-        "tutees": tutees,
-        "hstats": _status_counts(tutees),
-        "my_acts": scope_inspections(user)[:4],
-        "open_problems": scope_problems(user).exclude(status=ProblemTask.Status.HAL)[:5],
     })
 
 

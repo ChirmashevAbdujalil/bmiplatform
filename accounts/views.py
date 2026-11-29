@@ -299,9 +299,7 @@ def _get_student(request, pk):
     return student
 
 
-@login_required
-def student_detail(request, pk):
-    student = _get_student(request, pk)
+def _student_context(request, student, mode="full"):
     thesis = Thesis.objects.filter(student=student).select_related(
         "supervisor", "supervisor__teacher_profile", "sent_by", "dekanat_by", "sifat_by", "department"
     ).first()
@@ -316,8 +314,11 @@ def student_detail(request, pk):
     works = works.select_related("teacher").prefetch_related("students")
     from housing.views import housing_summary_for_student
 
-    housing = housing_summary_for_student(student) if viewer.has_housing else None
-    return render(request, "accounts/student_detail.html", {
+    housing = housing_summary_for_student(student) if viewer.has_housing and mode != "bmi" else None
+    if not viewer.has_bmi:
+        mode = "housing"
+    return {
+        "mode": mode,
         "housing": housing,
         "can_edit_residence": viewer.is_dekanat or viewer.is_kafedra or viewer.is_admin_role or (
             viewer.is_teacher and housing and housing["residence"] and housing["residence"].tutor_id == viewer.pk),
@@ -327,7 +328,28 @@ def student_detail(request, pk):
         "works": works,
         "works_score": sum((w.final_score or 0) for w in works if w.status == ScientificWork.Status.APPROVED),
         "is_self": viewer.pk == student.pk,
-    })
+    }
+
+
+@login_required
+def student_detail(request, pk):
+    """Talabaning to‘liq kartasi (barcha platformalar bo‘yicha)."""
+    student = _get_student(request, pk)
+    return render(request, "accounts/student_detail.html", _student_context(request, student))
+
+
+@login_required
+def student_bmi(request):
+    """Talaba: BMI bo‘limi bosh sahifasi (mavzu, rahbar, hujjat, ilmiy ishlar)."""
+    if not request.user.is_student:
+        return redirect("core:bmi")
+    return render(request, "accounts/student_detail.html", _student_context(request, request.user, "bmi"))
+
+
+@login_required
+def student_housing(request):
+    """Talaba: Ijara bo‘limi bosh sahifasi (turar joyi, tyutori, aktlari)."""
+    return render(request, "accounts/student_detail.html", _student_context(request, request.user, "housing"))
 
 
 @role_required(User.Role.DEKANAT)

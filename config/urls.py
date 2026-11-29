@@ -3,8 +3,8 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-admin.site.site_header = "BMI Platforma — boshqaruv"
-admin.site.site_title = "BMI Platforma"
+admin.site.site_header = "ANDTI PLATFORM — boshqaruv"
+admin.site.site_title = "ANDTI PLATFORM"
 admin.site.index_title = "Ma’lumotlarni boshqarish"
 
 urlpatterns = [

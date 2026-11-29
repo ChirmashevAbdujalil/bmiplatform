@@ -59,3 +59,9 @@ def sel(context, key, value):
 def in_list(value, words):
     """Aniq so‘z bo‘yicha tekshirish: {% if f.name|in_list:"a b c" %} (substring emas)."""
     return str(value) in str(words).split()
+
+
+@register.filter
+def is_active(item, current):
+    """Menyu bandi joriy sahifaga mosmi: {% if item|is_active:current_view %}."""
+    return item.is_active(current)

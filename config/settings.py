@@ -1,5 +1,6 @@
 """
-BMI Platforma — bitiruv malakaviy ishlari va ilmiy faoliyatni raqamlashtirish tizimi.
+ANDTI PLATFORM — institut platformalarining yagona markazi
+(BMI va ilmiy faoliyat, ijara va turar joy monitoringi va keyingi platformalar).
 """
 import os
 from pathlib import Path
@@ -115,8 +116,8 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 # --- Platforma sozlamalari -------------------------------------------------
-UNIVERSITY_NAME = os.environ.get("BMI_UNIVERSITY_NAME", "Oliy ta’lim muassasasi")
-PLATFORM_NAME = "BMI Platforma"
+UNIVERSITY_NAME = os.environ.get("BMI_UNIVERSITY_NAME", "Andijon davlat texnika instituti")
+PLATFORM_NAME = "ANDTI PLATFORM"
 # Hujjatlardagi QR-kod shu manzil orqali tekshiriladi (masalan: https://bmi.univ.uz)
 SITE_URL = os.environ.get("BMI_SITE_URL", "http://127.0.0.1:8000")
 # Import qilinganda yangi foydalanuvchilarga beriladigan parol uzunligi

@@ -564,7 +564,9 @@ def my_housing(request):
     user = request.user
     if not user.is_student:
         return redirect("housing:monitoring")
-    return redirect(reverse("accounts:student_detail", args=[user.pk]) + "#turar-joy")
+    from accounts.views import student_housing
+
+    return student_housing(request)
 
 
 def housing_summary_for_student(student):

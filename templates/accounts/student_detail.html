@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load bmi %}
 {% block title %}{{ student.full_name }}{% endblock %}
-{% block page_title %}{% if is_self %}Mening kabinetim{% else %}Talaba profili{% endif %}{% endblock %}
+{% block page_title %}{% if mode == 'bmi' %}BMI va ilmiy faoliyat — mening kabinetim{% elif mode == 'housing' %}Mening turar joyim{% elif is_self %}Mening profilim{% else %}Talaba profili{% endif %}{% endblock %}
 {% block content %}
 <div class="profile-hero mb-4">
   <div class="d-flex align-items-center gap-4 flex-wrap position-relative">
@@ -16,20 +16,20 @@
         <span class="chip"><i class="bi bi-building"></i>{{ student.department.name|default:"Kafedra yo‘q" }}</span>
       </div>
     </div>
-    <div class="score-ring" style="--p: {% if works_score %}100{% else %}0{% endif %}">
+    {% if mode != 'housing' %}<div class="score-ring" style="--p: {% if works_score %}100{% else %}0{% endif %}">
       <div><div class="v">{{ works_score|floatformat:1 }}</div><div class="l">Ilmiy ball</div></div>
-    </div>
+    </div>{% endif %}
   </div>
 </div>
 
-<div class="row g-3 mb-4">
+{% if mode == 'full' %}<div class="row g-3 mb-4">
   <div class="col-md-4"><a href="#bmi" class="text-reset"><div class="stat-card tone-navy"><div class="stat-icon"><i class="bi bi-journal-bookmark"></i></div>
     <div class="stat-value fs-5 mt-2">{% if thesis %}{{ thesis.get_status_display }}{% else %}Biriktirilmagan{% endif %}</div><div class="stat-label">Bitiruv malakaviy ishi</div></div></a></div>
   <div class="col-md-4"><a href="#ilmiy" class="text-reset"><div class="stat-card tone-gold"><div class="stat-icon"><i class="bi bi-award"></i></div>
     <div class="stat-value fs-5 mt-2">{{ works_score|floatformat:2 }} ball</div><div class="stat-label">Tasdiqlangan ilmiy ishlar: {{ works|length }} ta</div></div></a></div>
   {% if housing %}<div class="col-md-4"><a href="#turar-joy" class="text-reset"><div class="stat-card {% if housing.residence.status in 'xavfli qoniqarsiz' %}tone-red{% elif housing.residence.status == 'yaxshi' %}tone-green{% else %}tone-amber{% endif %}"><div class="stat-icon"><i class="bi bi-house-heart"></i></div>
     <div class="stat-value fs-5 mt-2">{{ housing.residence.get_status_display|default:"Kuzatilmagan" }}</div><div class="stat-label">Turar joy · {{ housing.residence.get_housing_type_display|default:"—" }}</div></div></a></div>{% endif %}
-</div>
+</div>{% endif %}
 
 {% if request.user.is_dekanat or request.user.is_kafedra %}
 <div class="page-actions justify-content-end">
@@ -47,6 +47,7 @@
 {% endif %}
 
 <div class="row g-4">
+  {% if mode != 'housing' %}
   <div class="col-xl-7" id="bmi">
     <div class="card mb-4">
       <div class="card-header justify-content-between"><span><i class="bi bi-journal-bookmark"></i> Bitiruv malakaviy ishi</span>
@@ -103,7 +104,8 @@
       </div>
     </div>
   </div>
-  {% if housing %}{% with r=housing.residence %}
+  {% endif %}
+  {% if housing and mode != 'bmi' %}{% with r=housing.residence %}
   <div class="col-12" id="turar-joy">
     <div class="card">
       <div class="card-header justify-content-between"><span><i class="bi bi-house-heart"></i> Turar joy monitoringi</span>
@@ -149,6 +151,7 @@
   </div>
   {% endwith %}{% endif %}
 
+  {% if mode != 'housing' %}
   <div class="col-12" id="ilmiy">
     <div class="card">
       <div class="card-header"><i class="bi bi-award"></i> {% if request.user.is_student %}Tasdiqlangan ilmiy ishlarim va ballarim{% else %}Ilmiy ishlar (hammualliflikda){% endif %}</div>
@@ -172,5 +175,6 @@
       </table></div>
     </div>
   </div>
+  {% endif %}
 </div>
 {% endblock %}

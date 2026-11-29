@@ -72,7 +72,7 @@ class PlatformTests(TestCase):
         act = Inspection.objects.filter(house=house).first()
         common = [reverse("core:dashboard"), reverse("accounts:my_profile"), reverse("core:notifications"),
                   reverse("accounts:password_change")]
-        bmi = [reverse("research:list"), reverse("core:statistics"), reverse("accounts:teacher_list"),
+        bmi = [reverse("core:bmi"), reverse("research:list"), reverse("core:statistics"), reverse("accounts:teacher_list"),
                reverse("accounts:student_list"), reverse("accounts:student_list") + "?export=xlsx",
                reverse("theses:list"), reverse("theses:detail", args=[thesis.pk]),
                reverse("theses:document", args=[thesis.pk]), reverse("theses:export") + "?format=docx",
@@ -97,9 +97,10 @@ class PlatformTests(TestCase):
                                                            reverse("accounts:teacher_create")],
             "mudir_it": common + bmi + housing + boss + [reverse("accounts:teacher_import"), reverse("theses:import"),
                                                          reverse("theses:create")],
-            "usto_jasur": common + housing + [reverse("theses:list"), reverse("research:create"),
+            "usto_jasur": common + housing + [reverse("core:bmi"), reverse("theses:list"), reverse("research:create"),
                                               reverse("accounts:teacher_detail", args=[teacher.pk])],
-            student.username: common + [reverse("accounts:student_detail", args=[student.pk]),
+            student.username: common + [reverse("core:bmi"), reverse("housing:my"),
+                                        reverse("accounts:student_detail", args=[student.pk]),
                                         reverse("theses:document", args=[thesis.pk]), reverse("housing:acts")],
         }
         for username, urls in pages.items():
@@ -230,19 +231,46 @@ class PlatformTests(TestCase):
         self.login(residents[0].username)
         self.assertEqual(self.client.get(reverse("housing:act", args=[act.pk])).status_code, 200)
 
-    def test_unified_cabinets(self):
+    def test_portal_and_module_separation(self):
+        # Portal: rolga ochiq platformalar tugma sifatida
+        expected = {"usto_jasur": ["BMI bo‘limi", "Ijara bo‘limi"], "rektor": ["BMI bo‘limi", "Ijara bo‘limi"],
+                    "moderator": ["Ijara bo‘limi"], "sifat": ["BMI bo‘limi"]}
+        for username, tiles in expected.items():
+            self.login(username)
+            resp = self.client.get(reverse("core:dashboard"))
+            self.assertContains(resp, "portal-tile")
+            for title in ("BMI bo‘limi", "Ijara bo‘limi"):
+                if title in tiles:
+                    self.assertContains(resp, f"<h3>{title}</h3>", html=False)
+                else:
+                    self.assertNotContains(resp, f"<h3>{title}</h3>", html=False)
+        # Login’dan keyin portalga yo‘naltiriladi
+        self.client.logout()
+        resp = self.client.post(reverse("accounts:login"), {"username": "usto_jasur", "password": "demo12345"})
+        self.assertRedirects(resp, reverse("core:dashboard"))
+
+        # Talaba: BMI bo‘limida faqat BMI, Ijara bo‘limida faqat turar joy
         student = User.objects.filter(thesis__status=Thesis.Status.APPROVED, residence__house__isnull=False).first()
         self.login(student.username)
-        resp = self.client.get(reverse("core:dashboard"))
-        self.assertContains(resp, "Bitiruv malakaviy ishi")
-        self.assertContains(resp, "Turar joy monitoringi")
-        self.assertContains(resp, student.thesis.topic[:30])
+        bmi = self.client.get(reverse("core:bmi"))
+        self.assertContains(bmi, student.thesis.topic[:30])
+        self.assertNotContains(bmi, 'id="turar-joy"')
+        self.assertNotContains(bmi, "Mening turar joyim")  # yon menyuda Ijara bandlari yo‘q
+        home = self.client.get(reverse("housing:my"))
+        self.assertContains(home, 'id="turar-joy"')
+        self.assertNotContains(home, student.thesis.topic[:30])
+
+        # O‘qituvchi: BMI bosh sahifasida turar joy bandlari, Ijara bosh sahifasida BMI bandlari yo‘q
         self.login("usto_jasur")
-        resp = self.client.get(reverse("core:dashboard"))
-        self.assertContains(resp, "Tyutorlikdagi talabalar xonadonlari")
-        self.assertContains(resp, "BMI rahbarligidagi talabalar")
+        bmi = self.client.get(reverse("core:bmi"))
+        self.assertContains(bmi, "Ilmiy rahbarligimdagi talabalar")
+        self.assertNotContains(bmi, "Tyutorlikdagi talabalar")
+        housing = self.client.get(reverse("housing:monitoring"))
+        self.assertContains(housing, "Tyutorlikdagi talabalar")
+        self.assertNotContains(housing, "BMI talabalarim")
+        # Moderatorga BMI bo‘limi yopiq
         self.login("moderator")
-        self.assertRedirects(self.client.get(reverse("core:dashboard")), reverse("housing:monitoring"))
+        self.assertRedirects(self.client.get(reverse("core:bmi")), reverse("core:dashboard"))
 
     def test_tutor_assignment_by_kafedra(self):
         house = RentalHouse.objects.get(code="XON-03")

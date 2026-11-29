@@ -8,6 +8,7 @@ app_name = "core"
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("bmi/", views.bmi_dashboard, name="bmi"),
     path("statistika/", views.statistics, name="statistics"),
     path("bildirishnomalar/", views.notifications, name="notifications"),
     path("bildirishnomalar/<int:pk>/", views.notification_open, name="notification_open"),
