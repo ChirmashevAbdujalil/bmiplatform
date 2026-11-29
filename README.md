@@ -4,8 +4,8 @@
 
 Kirgandan keyin foydalanuvchi **bosh sahifaga (portal)** tushadi: markazda rolga ochiq platformalar ixcham
 ikonka-tugmalar sifatida chiqadi (ilovalar menyusi kabi) — **BMI bo‘limi** va **Ijara bo‘limi**. Platforma ichida chap menyu va bosh sahifa faqat
-o‘sha platformaga tegishli bo‘ladi. Yuqori chapdagi almashtirgich orqali platformalar o‘rtasida bir bosishda
-o‘tiladi. Hozirgi platformalar:
+o‘sha platformaga tegishli bo‘ladi. Bosh sahifaga qaytish — chap yuqoridagi ANDTI PLATFORM logotipi yoki profil
+menyusidagi «Platformalar» bandi orqali. Hozirgi platformalar:
 
 1. **BMI va ilmiy faoliyat** — diplom ishi mavzusi va ilmiy rahbarni biriktirish, kafedra → dekanat →
    ta’lim sifati bo‘limi elektron kelishuvi, QR-kodli tasdiqlangan hujjatlar, ilmiy ishlarni markazlashgan baholash.
@@ -22,7 +22,7 @@ hujjati va ballarini, Ijara bo‘limida turar joyi, tyutori va aktlarini ko‘ra
 
 Platformalar `core/modules.py` dagi reyestrda e’lon qilinadi. Har bir platforma — `Module` klassi: nomi,
 ikonkasi, rangi, kimga ochiqligi (`allowed`) va chap menyusi (`menu`). Yangi platforma uchun Django ilovasini yarating, URL’larini ulang, `Module` klassini yozib
-`MODULES` ro‘yxatiga qo‘shing — portal, menyu va almashtirgich avtomatik yangilanadi.
+`MODULES` ro‘yxatiga qo‘shing — portal va menyu avtomatik yangilanadi.
 
 ## Ishga tushirish
 

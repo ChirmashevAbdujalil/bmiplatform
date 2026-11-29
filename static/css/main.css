@@ -260,14 +260,6 @@ a { text-decoration: none; }
   .main { margin: 0; }
 }
 
-/* ---------- Platforma almashtirgich (sidebar) ---------- */
-.module-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: .75rem .75rem .25rem; }
-.module-switch .ms-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: .5rem .25rem; border-radius: 10px;
-  color: #9fb2cc; font-size: .66rem; font-weight: 600; text-align: center; border: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.03); line-height: 1.15; }
-.module-switch .ms-item i { font-size: 1.15rem; color: #c9d5e6; }
-.module-switch .ms-item:hover { background: rgba(255,255,255,.08); color: #fff; }
-.module-switch .ms-item.active { background: rgba(200,162,74,.18); border-color: rgba(200,162,74,.55); color: #fff; }
-.module-switch .ms-item.active i { color: var(--gold); }
 .sidebar .nav-link .badge.badge-red, .badge-red { background: var(--danger) !important; color: #fff !important; }
 
 /* ---------- Portal (platformalar) — ixcham ilovalar menyusi ---------- */

@@ -21,14 +21,6 @@
       <span class="brand-sub d-block">{% if current_module %}{{ current_module.title }}{% else %}{{ UNIVERSITY_NAME }}{% endif %}</span>
     </span>
   </a>
-  {% if modules %}
-  <div class="module-switch">
-    <a href="{% url 'core:dashboard' %}" class="ms-item {% if current_view == 'core:dashboard' %}active{% endif %}" title="Barcha platformalar"><i class="bi bi-grid-3x3-gap-fill"></i><span>Platformalar</span></a>
-    {% for m in modules %}
-      <a href="{{ m.url }}" class="ms-item {% if current_module.key == m.key %}active{% endif %}" style="--accent: {{ m.accent }}" title="{{ m.title }}"><i class="bi {{ m.icon }}"></i><span>{{ m.short }}</span></a>
-    {% endfor %}
-  </div>
-  {% endif %}
   <nav>
     {% if current_module %}
       {% for section in nav_sections %}

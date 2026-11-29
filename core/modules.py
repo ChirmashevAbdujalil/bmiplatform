@@ -7,7 +7,7 @@ va chap menyusi. Yangi platforma qo‘shish uchun:
     2. shu faylda ``Module`` dan meros olgan klass yozing;
     3. uni ``MODULES`` ro‘yxatiga qo‘shing.
 
-Portal (bosh sahifadagi ixcham tugmalar), yon menyu va almashtirgich avtomatik yangilanadi.
+Portal (bosh sahifadagi ixcham tugmalar), yon menyu avtomatik yangilanadi.
 """
 from dataclasses import dataclass, field
 
