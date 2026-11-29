@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% load bmi %}
+{% block title %}Talabalar reyestri{% endblock %}
+{% block page_title %}Talabalar reyestri va turar joylari{% endblock %}
+{% block content %}
+{% with u=request.user %}
+<div class="page-actions">
+  <div class="status-tabs mb-0">
+    <a href="{% qs status='' page='' %}" class="{% if not request.GET.status %}active{% endif %}">Barchasi</a>
+    <a href="{% qs status='inspected' page='' %}" class="{% if request.GET.status == 'inspected' %}active{% endif %}">O‘rganilgan</a>
+    <a href="{% qs status='uninspected' page='' %}" class="{% if request.GET.status == 'uninspected' %}active{% endif %}">O‘rganilmagan</a>
+    <a href="{% qs status='problems' page='' %}" class="{% if request.GET.status == 'problems' %}active{% endif %}">Muammoli</a>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% qs export='xlsx' page='' %}" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel yuklab olish</a>
+    {% if u.is_dekanat %}
+      <a href="{% url 'housing:students_import' %}" class="btn btn-light"><i class="bi bi-upload me-1"></i>Excel’dan import</a>
+      <a href="{% url 'housing:student_create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Talaba qo‘shish</a>
+    {% endif %}
+  </div>
+</div>
+<form class="filter-bar" method="get">
+  {% if request.GET.status %}<input type="hidden" name="status" value="{{ request.GET.status }}">{% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4 col-xl-2"><label class="form-label">Qidiruv</label><input name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Ism, guruh, manzil, tyutor..."></div>
+    {% if faculties|length > 1 %}<div class="col-6 col-md-4 col-xl-2"><label class="form-label">Fakultet</label><select name="faculty" class="form-select form-select-sm"><option value="">Barcha fakultetlar</option>{% for f in faculties %}<option value="{{ f.pk }}" {% sel "faculty" f.pk %}>{{ f.name }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="col-6 col-md-2 col-xl-1"><label class="form-label">Kurs</label><select name="course" class="form-select form-select-sm"><option value="">Barcha</option>{% for c in "123456" %}<option value="{{ c }}" {% sel "course" c %}>{{ c }}-kurs</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2 col-xl-1"><label class="form-label">Jinsi</label><select name="gender" class="form-select form-select-sm"><option value="">Barcha</option><option value="erkak" {% sel "gender" "erkak" %}>O‘g‘il</option><option value="ayol" {% sel "gender" "ayol" %}>Qiz</option></select></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label">Yo‘nalish</label><select name="direction" class="form-select form-select-sm"><option value="">Barcha yo‘nalishlar</option>{% for d in directions %}<option value="{{ d.pk }}" {% sel "direction" d.pk %}>{{ d.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3 col-xl-1"><label class="form-label">Toifa</label><select name="housing" class="form-select form-select-sm"><option value="">Barcha</option>{% for v, l in housing_types %}<option value="{{ v }}" {% sel "housing" v %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3 col-xl-1"><label class="form-label">Holati</label><select name="status" class="form-select form-select-sm"><option value="">Barcha</option>
+      <option value="yaxshi" {% sel "status" "yaxshi" %}>Yaxshi</option><option value="qoniqarli" {% sel "status" "qoniqarli" %}>Qoniqarli</option><option value="xavfli" {% sel "status" "xavfli" %}>Xavfli</option><option value="kuzatilmagan" {% sel "status" "kuzatilmagan" %}>Kuzatilmagan</option></select></div>
+    {% if tutors %}<div class="col-6 col-md-3 col-xl-2"><label class="form-label">Tyutor</label><select name="tutor" class="form-select form-select-sm"><option value="">Barchasi</option>{% for t in tutors %}<option value="{{ t.pk }}" {% sel "tutor" t.pk %}>{{ t.short_name }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="col-auto"><button class="btn btn-primary btn-sm"><i class="bi bi-funnel"></i></button> <a href="?" class="btn btn-light btn-sm">Tozalash</a></div>
+  </div>
+</form>
+<div class="card">
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Talaba F.I.Sh.</th><th>Guruh &amp; fakultet</th><th>Mas’ul tyutor</th><th>Turar joyi</th><th>Andijondagi manzili</th><th>Holati</th><th></th></tr></thead>
+    <tbody>
+    {% for s in page %}{% with r=s.residence p=s.student_profile %}
+      <tr>
+        <td><a href="{% url 'accounts:student_detail' s.pk %}" class="fw-600">{{ s.full_name }}</a>{% if s.phone %}<div class="small text-muted"><i class="bi bi-telephone"></i> {{ s.phone }}</div>{% endif %}</td>
+        <td class="small"><span class="badge text-bg-light border">{{ p.group_name|default:"—" }}</span> <span class="badge" style="background:var(--primary-soft);color:var(--primary)">{{ p.course }}-kurs</span> {% if r.gender_value == 'ayol' %}<span class="badge text-bg-light border">Qiz</span>{% else %}<span class="badge text-bg-light border">O‘g‘il</span>{% endif %}<div class="text-muted mt-1">{{ p.direction.name|default:s.faculty.name|default:"" }}</div></td>
+        <td class="small">{% if r.tutor %}<a href="{% url 'accounts:teacher_detail' r.tutor_id %}">{{ r.tutor.full_name }}</a><div class="text-muted">{{ r.tutor.department.name }}</div>{% else %}<span class="text-muted">Biriktirilmagan</span>{% endif %}</td>
+        <td><span class="badge {% if r.housing_type == 'ttj' %}text-bg-success{% elif r.housing_type == 'ijara' %}text-bg-primary{% elif r.housing_type == 'qarindosh' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{% if r.housing_type == 'ttj' %}TTJ{% elif r.housing_type == 'ijara' %}Ijara{% elif r.housing_type == 'qarindosh' %}Qarindosh{% else %}O‘z uyi{% endif %}</span></td>
+        <td class="small" style="max-width:260px"><i class="bi bi-geo-alt text-muted"></i> {{ r.address|default:"—"|truncatechars:45 }}<div class="text-muted">{{ r.district }}</div><div class="mt-1">{% include "housing/_nav_links.html" with lat=r.latitude lng=r.longitude %}</div></td>
+        <td><span class="status status-{{ r.status_color }}">{{ r.get_status_display }}</span><div class="small text-muted mt-1">{{ r.last_visited_at|date:"d.m.Y"|default:"" }}</div></td>
+        <td class="text-end text-nowrap">
+          {% if r.house_id and not u.is_rector %}<a href="{% url 'housing:inspect' r.house_id %}" class="btn btn-sm btn-success" title="O‘rganish anketasi"><i class="bi bi-clipboard-check"></i></a>{% endif %}
+          {% if u.is_dekanat or u.is_kafedra or u.is_teacher %}<a href="{% url 'housing:residence_edit' s.pk %}" class="btn btn-sm btn-light" title="Turar joy / tyutor"><i class="bi bi-pencil"></i></a>{% endif %}
+          <a href="{% url 'accounts:student_detail' s.pk %}" class="btn btn-sm btn-light">Batafsil</a>
+        </td>
+      </tr>
+    {% endwith %}{% empty %}
+      <tr><td colspan="7"><div class="empty-state"><i class="bi bi-people"></i>Talabalar topilmadi</div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="d-flex align-items-center gap-2 px-3 pt-2 small text-muted">Sahifada:
+    <select class="form-select form-select-sm" style="width:auto" onchange="const u=new URL(location);u.searchParams.set('per',this.value);u.searchParams.delete('page');location=u">
+      <option value="10" {% sel "per" 10 %}>10 tadan</option><option value="25" {% if per_page == 25 %}selected{% endif %}>25 tadan</option><option value="50" {% sel "per" 50 %}>50 tadan</option><option value="100" {% sel "per" 100 %}>100 tadan</option></select></div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endwith %}
+{% endblock %}

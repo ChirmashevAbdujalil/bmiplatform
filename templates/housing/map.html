@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Xarita{% endblock %}
+{% block page_title %}Talabalar turar joylari xaritasi{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<style>#map{height:560px;border-radius:12px;z-index:0}.legend{background:#fff;padding:8px 12px;border-radius:10px;box-shadow:var(--shadow);font-size:.78rem}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}</style>{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div class="small text-muted">Talabalarning Andijondagi yashash joylari ({{ count }} ta). Marker ustiga bosing — tafsilotlar o‘ng panelda.</div>
+  <div class="status-tabs mb-0" id="mapFilters">
+    <a href="#" data-f="all" class="active">Barchasi <span class="count" data-c="all"></span></a>
+    <a href="#" data-f="danger">Xavfli <span class="count" data-c="danger"></span></a>
+    <a href="#" data-f="ijara">Ijara <span class="count" data-c="ijara"></span></a>
+    <a href="#" data-f="ttj">TTJ <span class="count" data-c="ttj"></span></a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-xl-8"><div class="card p-2"><div id="map"></div></div></div>
+  <div class="col-xl-4"><div class="card h-100"><div class="card-header"><i class="bi bi-geo-alt"></i> Tanlangan xonadon</div>
+    <div class="card-body" id="mapPanel"><div class="empty-state"><i class="bi bi-geo"></i>Xaritadagi istalgan xonadon ustiga bosing</div></div></div></div>
+</div>
+{{ points_json|json_script:"points" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script>
+(function () {
+  const pts = JSON.parse(document.getElementById("points").textContent);
+  const map = L.map("map").setView([40.7821, 72.3442], 13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(map);
+  const color = (p) => p.housing === "ttj" ? "#257de0" : ({ yaxshi: "#1e7b4f", qoniqarli: "#d39012", ogohlantirish: "#d39012", xavfli: "#c4392f", qoniqarsiz: "#c4392f" }[p.status] || "#8a97a8");
+  const isDanger = (p) => ["xavfli", "qoniqarsiz", "ogohlantirish"].includes(p.status);
+  const layer = L.layerGroup().addTo(map);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const panel = document.getElementById("mapPanel");
+  function show(p) {
+    panel.innerHTML = `<div class="fw-bold mb-1" style="color:var(--navy-800)">${esc(p.name)}</div>
+      <div class="small text-muted mb-2">${esc(p.group)} · ${esc(p.housing_label)}</div>
+      <span class="status status-${isDanger(p) ? "danger" : p.status === "kuzatilmagan" ? "secondary" : p.status === "yaxshi" ? "success" : "warning"}">${esc(p.status_label)}</span>
+      <dl class="info-list small mt-3"><dt>Manzil</dt><dd>${esc(p.address || "—")}</dd><dt>Tyutor</dt><dd>${esc(p.tutor)}</dd>
+      <dt>Telefon</dt><dd>${p.phone ? `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>` : "—"}</dd><dt>Oxirgi tashrif</dt><dd>${esc(p.last)}</dd></dl>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="https://yandex.com/maps/?rtext=~${p.lat},${p.lng}&rtt=auto">Yandex</a>
+        <a class="btn btn-sm btn-outline-success" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving">Google</a>
+        <a class="btn btn-sm btn-light" href="${p.url}">Batafsil</a>
+        ${p.inspect ? `<a class="btn btn-sm btn-success" href="${p.inspect}"><i class="bi bi-clipboard-check me-1"></i>O‘rganish</a>` : ""}
+      </div>`;
+  }
+  function draw(f) {
+    layer.clearLayers();
+    const list = pts.filter((p) => f === "all" || (f === "danger" && isDanger(p)) || p.housing === f);
+    list.forEach((p) => {
+      L.circleMarker([p.lat, p.lng], { radius: 9, color: "#fff", weight: 2, fillColor: color(p), fillOpacity: 0.95 })
+        .bindTooltip(esc(p.name)).on("click", () => show(p)).addTo(layer);
+    });
+    if (list.length) map.fitBounds(L.latLngBounds(list.map((p) => [p.lat, p.lng])).pad(0.2), { maxZoom: 15 });
+  }
+  const counts = { all: pts.length, danger: pts.filter(isDanger).length, ijara: pts.filter((p) => p.housing === "ijara").length, ttj: pts.filter((p) => p.housing === "ttj").length };
+  document.querySelectorAll("[data-c]").forEach((el) => (el.textContent = counts[el.dataset.c]));
+  document.querySelectorAll("#mapFilters a").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.querySelectorAll("#mapFilters a").forEach((x) => x.classList.remove("active"));
+    a.classList.add("active"); draw(a.dataset.f);
+  }));
+  const legend = L.control({ position: "bottomleft" });
+  legend.onAdd = () => { const d = L.DomUtil.create("div", "legend");
+    d.innerHTML = '<strong>Xarita belgilari:</strong><br><i style="background:#1e7b4f"></i>Xavfsiz xonadon<br><i style="background:#d39012"></i>Nazoratdagi xonadon<br><i style="background:#c4392f"></i>Xavfli xonadon<br><i style="background:#257de0"></i>Talabalar turar joyi (TTJ)<br><i style="background:#8a97a8"></i>Kuzatilmagan'; return d; };
+  legend.addTo(map);
+  draw("all");
+})();
+</script>
+{% endblock %}

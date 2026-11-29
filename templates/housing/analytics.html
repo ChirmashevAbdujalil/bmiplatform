@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Tahliliy hisobotlar{% endblock %}
+{% block page_title %}Institut va fakultetlar bo‘yicha tahliliy hisobotlar{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div class="small text-muted">Talabalar turar joyi va ijara xonadonlari monitoringi statistikasi · {{ today|date:"d.m.Y" }}</div>
+  <div class="d-flex gap-2"><a href="?export=xlsx" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel (4 varaqli hisobot)</a>
+    <a href="?print=1" target="_blank" class="btn btn-primary"><i class="bi bi-printer me-1"></i>PDF / chop etish</a></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-4 col-xl-2"><div class="stat-card tone-navy"><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Jami talabalar</div></div></div>
+  <div class="col-4 col-xl-2"><div class="stat-card tone-navy"><div class="stat-value">{{ stats.inspected }}</div><div class="stat-label">O‘rganilgan</div></div></div>
+  <div class="col-4 col-xl-2"><div class="stat-card tone-gold"><div class="stat-value">{{ stats.coverage }}%</div><div class="stat-label">Qamrov darajasi</div></div></div>
+  <div class="col-4 col-xl-2"><div class="stat-card tone-green"><div class="stat-value">{{ stats.good }}</div><div class="stat-label">✅ Yaxshi</div></div></div>
+  <div class="col-4 col-xl-2"><div class="stat-card tone-amber"><div class="stat-value">{{ stats.sat }}</div><div class="stat-label">⚠️ Ogohlantirish / qoniqarli</div></div></div>
+  <div class="col-4 col-xl-2"><div class="stat-card tone-red"><div class="stat-value">{{ stats.poor }}</div><div class="stat-label">🔴 Xavfli</div></div></div>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-xl-4"><div class="card h-100"><div class="card-header"><i class="bi bi-pie-chart"></i> Yashash sharoiti holati</div><div class="card-body"><div class="chart-box"><canvas id="statusChart"></canvas></div></div></div></div>
+  <div class="col-xl-8"><div class="card h-100"><div class="card-header"><i class="bi bi-bar-chart"></i> Fakultetlar bo‘yicha o‘rganish qamrovi (%)</div><div class="card-body"><div class="chart-box"><canvas id="facultyChart"></canvas></div></div></div></div>
+</div>
+<div class="card mb-4"><div class="card-header"><i class="bi bi-building"></i> {{ faculty_rows|length }} ta fakultet bo‘yicha batafsil monitoring ko‘rsatkichlari</div><div class="table-responsive">{% include "housing/_analytics_tables.html" %}</div></div>
+{% if department_rows %}
+<div class="card mb-4"><div class="card-header"><i class="bi bi-diagram-3"></i> Kafedralar kesimida</div><div class="table-responsive"><table class="table">
+  <thead><tr><th>Kafedra</th><th class="text-center">Talabalar</th><th class="text-center">O‘rganilgan</th><th class="text-center">Qamrov</th><th class="text-center">Xavfli</th></tr></thead>
+  <tbody>{% for r in department_rows %}<tr><td class="small fw-600">{{ r.name }}</td><td class="text-center">{{ r.total }}</td><td class="text-center">{{ r.inspected }}</td><td class="text-center">{{ r.coverage }}%</td><td class="text-center">{{ r.poor }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-xl-4"><div class="card h-100"><div class="card-header"><i class="bi bi-house"></i> Turar joy toifalari</div><div class="card-body">
+    {% for label, n in housing_rows %}<div class="d-flex justify-content-between small border-bottom py-2"><span>{{ label }}</span><strong>{{ n }}</strong></div>{% endfor %}</div></div></div>
+  <div class="col-xl-8"><div class="card h-100"><div class="card-header"><i class="bi bi-file-earmark-text"></i> Oliy ta’lim, fan va innovatsiyalar vazirligiga hisobot tayyorlash ma’lumotnomasi</div>
+    <div class="card-body small"><p>{{ UNIVERSITY_NAME }}da jami <strong>{{ stats.total }} nafar</strong> ro‘yxatga olingan talabalardan <strong>{{ stats.inspected }} nafari ({{ stats.coverage }}%)</strong> dekanatlar va tyutorlar tomonidan joyiga borib o‘rganildi. Aniqlangan <strong>{{ stats.poor }} ta</strong> xavfli holatdagi xonadonda yashovchi talabalar bo‘yicha tezkor chora ko‘rish (TTJ ga ko‘chirish yoki nuqsonlarni bartaraf etish) bo‘yicha topshiriq berildi. Jami tuzilgan dalolatnomalar: <strong>{{ acts_count }} ta</strong>.</p>
+      <div class="d-flex justify-content-between border-top pt-2 text-muted"><span>Mas’ul: <strong>{{ request.user.full_name }} ({{ request.user.get_role_display }})</strong></span><span><a href="?export=xlsx">Excel</a> · <a href="?print=1" target="_blank">PDF</a></span></div></div></div></div>
+</div>
+{{ charts|json_script:"charts" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("charts").textContent);
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif"; Chart.defaults.color = "#66768c";
+  new Chart(statusChart, { type: "doughnut", data: { labels: d.status.labels, datasets: [{ data: d.status.data, backgroundColor: ["#1e7b4f", "#d39012", "#c4392f", "#8a97a8"], borderColor: "#fff", borderWidth: 2 }] },
+    options: { maintainAspectRatio: false, cutout: "66%", plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8 } } } } });
+  new Chart(facultyChart, { type: "bar", data: { labels: d.faculty.labels, datasets: [{ label: "Qamrov %", data: d.faculty.data, backgroundColor: "#1a4d8f", borderRadius: 4, maxBarThickness: 26 }] },
+    options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 100, grid: { color: "#edf1f6" } }, y: { grid: { display: false } } } } });
+})();
+</script>
+{% endblock %}

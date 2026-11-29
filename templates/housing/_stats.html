@@ -1,0 +1,6 @@
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><a href="{% url 'housing:students' %}" class="text-reset"><div class="stat-card tone-navy"><div class="stat-icon"><i class="bi bi-people"></i></div><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Jami talabalar</div></div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'housing:students' %}?status=inspected" class="text-reset"><div class="stat-card tone-green"><div class="stat-icon"><i class="bi bi-house-check"></i></div><div class="stat-value">{{ stats.inspected }}</div><div class="stat-label">O‘rganilgan ({{ stats.coverage }}%)</div></div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'housing:students' %}?status=uninspected" class="text-reset"><div class="stat-card tone-amber"><div class="stat-icon"><i class="bi bi-hourglass-split"></i></div><div class="stat-value">{{ stats.uninspected }}</div><div class="stat-label">O‘rganilmagan</div></div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'housing:students' %}?status=problems" class="text-reset"><div class="stat-card tone-red"><div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div><div class="stat-value">{{ stats.problems }}</div><div class="stat-label">Muammoli xonadonlar</div></div></a></div>
+</div>

@@ -210,7 +210,7 @@ def thesis_document(request, pk):
     return FileResponse(buffer, as_attachment=True, filename=f"BMI_tasdiqlangan_{name}.docx", content_type=DOCX)
 
 
-@role_required(User.Role.KAFEDRA, User.Role.DEKANAT, User.Role.SIFAT)
+@role_required(User.Role.KAFEDRA, User.Role.DEKANAT, User.Role.SIFAT, User.Role.RECTOR)
 def thesis_export(request):
     """Tasdiqlangan mavzular ro‘yxati — fakultet/kafedra/kurs/yo‘nalish kesimida Word yoki Excel."""
     qs, _ = _filtered(request)

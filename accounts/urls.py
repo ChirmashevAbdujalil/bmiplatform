@@ -28,4 +28,5 @@ urlpatterns = [
     path("import/shablon/<str:kind>/", views.import_template, name="import_template"),
     path("import/parollar/", views.credentials_download, name="credentials_download"),
     path("foydalanuvchi/<int:pk>/parol-tiklash/", views.reset_password, name="reset_password"),
+    path("foydalanuvchi/<int:pk>/arxivlash/", views.archive_user, name="archive_user"),
 ]

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Turar joy ma’lumotlari{% endblock %}
+{% block page_title %}Turar joy va tyutor: {{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="row g-4"><div class="col-xl-8">
+  <div class="card"><div class="card-header"><i class="bi bi-house-heart"></i> Talabaning turar joyi</div>
+    <div class="card-body">
+      <form method="post">{% csrf_token %}
+        {% include "partials/form_fields.html" with wide_fields="address permanent_address" %}
+        <div class="form-text mt-2">Ijara xonadoni tanlansa, talaba shu xonadon aktlari va holatiga avtomatik bog‘lanadi. Ro‘yxatda yo‘q bo‘lsa — avval <a href="{% url 'housing:houses' %}">«Xonadonlar»</a> bo‘limida qo‘shing.</div>
+        <button class="btn btn-primary mt-3"><i class="bi bi-check2 me-1"></i>Saqlash</button>
+        <a href="{% url 'accounts:student_detail' student.pk %}" class="btn btn-light mt-3">Bekor qilish</a>
+      </form>
+    </div>
+  </div>
+</div>
+<div class="col-xl-4"><div class="card"><div class="card-body small">
+  <dl class="info-list"><dt>Talaba</dt><dd>{{ student.full_name }}</dd><dt>ID</dt><dd>{{ student.student_profile.student_id }}</dd>
+  <dt>Guruh</dt><dd>{{ student.student_profile.group_name|default:"—" }}</dd><dt>Fakultet</dt><dd>{{ student.faculty|default:"—" }}</dd></dl>
+</div></div></div></div>
+{% endblock %}

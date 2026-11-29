@@ -5,6 +5,8 @@ from django.db import models
 class User(AbstractUser):
     class Role(models.TextChoices):
         ADMIN = "admin", "Administrator"
+        RECTOR = "rektor", "Rektor"
+        MODERATOR = "moderator", "Moderator (nazorat inspeksiyasi)"
         KAFEDRA = "kafedra", "Kafedra"
         DEKANAT = "dekanat", "Dekanat"
         SIFAT = "sifat", "Ta’lim sifati bo‘limi"
@@ -73,12 +75,41 @@ class User(AbstractUser):
         return self.role == self.Role.STUDENT
 
     @property
+    def is_rector(self):
+        return self.role == self.Role.RECTOR
+
+    @property
+    def is_moderator(self):
+        return self.role == self.Role.MODERATOR
+
+    @property
     def is_manager(self):
-        """Boshqaruv rollari: kafedra, dekanat, ta’lim sifati, administrator."""
-        return self.is_admin_role or self.role in (self.Role.KAFEDRA, self.Role.DEKANAT, self.Role.SIFAT)
+        """BMI va ilmiy faoliyat bo‘yicha boshqaruv rollari (rektor — faqat kuzatuv)."""
+        return self.is_admin_role or self.role in (
+            self.Role.KAFEDRA, self.Role.DEKANAT, self.Role.SIFAT, self.Role.RECTOR
+        )
+
+    @property
+    def has_bmi(self):
+        """Bitiruv ishlari va ilmiy faoliyat moduliga kirish (moderatordan tashqari hamma)."""
+        return not self.is_moderator
+
+    @property
+    def has_housing(self):
+        """Talabalar turar joyi monitoringi moduliga kirish (ta’lim sifati bo‘limidan tashqari hamma)."""
+        return self.is_admin_role or self.role in (
+            self.Role.RECTOR, self.Role.MODERATOR, self.Role.DEKANAT, self.Role.KAFEDRA,
+            self.Role.TEACHER, self.Role.STUDENT,
+        )
+
+    @property
+    def is_housing_global(self):
+        return self.is_admin_role or self.role in (self.Role.RECTOR, self.Role.MODERATOR)
 
     @property
     def unit_name(self):
+        if self.role in (self.Role.RECTOR, self.Role.MODERATOR, self.Role.SIFAT):
+            return "Institut bo‘yicha"
         if self.role in (self.Role.KAFEDRA, self.Role.TEACHER, self.Role.STUDENT) and self.department:
             return self.department.name
         if self.faculty:
@@ -91,6 +122,7 @@ class TeacherProfile(models.Model):
     position = models.CharField("Lavozimi", max_length=150, blank=True)
     degree = models.CharField("Ilmiy darajasi", max_length=150, blank=True)
     academic_title = models.CharField("Ilmiy unvoni", max_length=150, blank=True)
+    specialty = models.CharField("Mutaxassislik yo‘nalishi / fani", max_length=255, blank=True)
     max_students = models.PositiveSmallIntegerField("Maksimal talabalar soni", default=10)
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -28,9 +28,13 @@ from .stats import annotate_teacher_stats
 def dashboard(request):
     user = request.user
     if user.is_student:
-        return redirect("accounts:student_detail", user.pk)
+        from accounts.views import student_detail
+
+        return student_detail(request, user.pk)
     if user.is_teacher:
-        return redirect("accounts:teacher_detail", user.pk)
+        return _teacher_dashboard(request)
+    if user.is_moderator:
+        return redirect("housing:monitoring")
 
     theses = scope_theses(user)
     works = scope_works(user)
@@ -57,7 +61,51 @@ def dashboard(request):
     elif user.is_sifat or user.is_admin_role:
         ctx["awaiting_theses"] = theses.filter(status=Thesis.Status.PENDING, sifat_decision="").count()
     ctx["pending_theses"] = theses.filter(status=Thesis.Status.PENDING).order_by("sent_at")[:6]
+    if user.has_housing:
+        ctx["housing"] = _housing_block(user)
     return render(request, "core/dashboard.html", ctx)
+
+
+def _housing_block(user):
+    from housing.models import ProblemTask
+    from housing.permissions import scope_inspections, scope_problems, scope_residents
+    from housing.views import _status_counts
+
+    return {
+        "stats": _status_counts(scope_residents(user)),
+        "open_problems": scope_problems(user).exclude(status=ProblemTask.Status.HAL).count(),
+        "recent_acts": scope_inspections(user)[:3],
+    }
+
+
+def _teacher_dashboard(request):
+    """O‘qituvchining yagona kabineti: BMI rahbarligi, ilmiy ishlar va tyutorlik (turar joy)."""
+    from housing.models import ProblemTask
+    from housing.permissions import scope_inspections, scope_problems, scope_residents
+    from housing.views import _status_counts
+
+    user = request.user
+    theses = Thesis.objects.filter(supervisor=user).select_related("student", "student__student_profile")
+    works = ScientificWork.objects.filter(teacher=user)
+    approved = works.filter(status=ScientificWork.Status.APPROVED)
+    tutees = scope_residents(user).order_by("residence__status", "last_name")
+    ranked = list(annotate_teacher_stats(User.objects.filter(role=User.Role.TEACHER, is_active=True,
+                                                             department=user.department))
+                  .order_by("-total_score").values_list("pk", flat=True))
+    return render(request, "core/dashboard_teacher.html", {
+        "theses": theses,
+        "thesis_counts": dict(theses.values_list("status").annotate(c=Count("id"))),
+        "works_approved": approved.count(),
+        "works_pending": works.filter(status=ScientificWork.Status.PENDING).count(),
+        "works_returned": works.filter(status=ScientificWork.Status.RETURNED),
+        "total_score": approved.aggregate(s=Sum("final_score"))["s"] or 0,
+        "rank": ranked.index(user.pk) + 1 if user.pk in ranked else None,
+        "rank_total": len(ranked),
+        "tutees": tutees,
+        "hstats": _status_counts(tutees),
+        "my_acts": scope_inspections(user)[:4],
+        "open_problems": scope_problems(user).exclude(status=ProblemTask.Status.HAL)[:5],
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -255,6 +303,7 @@ class DirectionForm(StyledFormMixin, forms.ModelForm):
 
 class StaffForm(StyledFormMixin, forms.ModelForm):
     role = forms.ChoiceField(label="Rol", choices=[
+        (User.Role.RECTOR, "Rektor (institut rahbariyati)"), (User.Role.MODERATOR, "Moderator (nazorat inspeksiyasi)"),
         (User.Role.KAFEDRA, "Kafedra (mudir)"), (User.Role.DEKANAT, "Dekanat"),
         (User.Role.SIFAT, "Ta’lim sifati bo‘limi"), (User.Role.ADMIN, "Administrator"),
     ])
@@ -330,7 +379,8 @@ def staff_accounts(request):
         audit(request.user, "Boshqaruv hisobi yaratildi", f"{user.username} ({user.get_role_display()})")
         messages.success(request, f"Hisob yaratildi. Login: {user.username}  •  Parol: {password}")
         return redirect("core:staff")
-    staff = User.objects.filter(role__in=[User.Role.KAFEDRA, User.Role.DEKANAT, User.Role.SIFAT, User.Role.ADMIN]) \
+    staff = User.objects.filter(role__in=[User.Role.RECTOR, User.Role.MODERATOR, User.Role.KAFEDRA, User.Role.DEKANAT,
+                                          User.Role.SIFAT, User.Role.ADMIN]) \
         .select_related("faculty", "department").order_by("role", "last_name")
     return render(request, "core/staff.html", {"form": form, "staff": staff})
 

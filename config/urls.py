@@ -13,6 +13,7 @@ urlpatterns = [
     path("", include("accounts.urls")),
     path("bmi/", include("theses.urls")),
     path("ilmiy-ishlar/", include("research.urls")),
+    path("turar-joy/", include("housing.urls")),
 ]
 
 if settings.DEBUG:

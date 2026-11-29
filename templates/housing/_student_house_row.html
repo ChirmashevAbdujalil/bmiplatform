@@ -1,0 +1,19 @@
+{% with r=s.residence p=s.student_profile %}
+<div class="p-3 rounded-3 border mb-2 bg-white">
+  <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start">
+    <div>
+      <a href="{% url 'accounts:student_detail' s.pk %}" class="fw-600">{{ s.full_name }}</a>
+      <span class="badge text-bg-light border ms-1">{{ p.group_name }}</span>
+      <span class="status status-{{ r.status_color }} ms-1">{% if r.status == 'kuzatilmagan' %}Kutilmoqda{% else %}{{ r.get_status_display }}{% endif %}</span>
+      <div class="small text-muted mt-1"><i class="bi bi-geo-alt me-1"></i>{{ r.address|default:"Manzil kiritilmagan" }} <span class="text-muted">({{ r.district }})</span></div>
+      {% if s.phone %}<div class="small"><i class="bi bi-telephone me-1"></i><a href="tel:{{ s.phone }}">{{ s.phone }}</a></div>{% endif %}
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+      {% include "housing/_nav_links.html" with lat=r.latitude lng=r.longitude %}
+      {% if r.house_id %}<a href="{% url 'housing:inspect' r.house_id %}" class="btn btn-sm btn-success"><i class="bi bi-camera me-1"></i>O‘rganish &amp; Anketa</a>
+      {% elif r.housing_type == 'ijara' %}<a href="{% url 'housing:residence_edit' s.pk %}" class="btn btn-sm btn-light" title="Avval xonadonni biriktiring"><i class="bi bi-house-add me-1"></i>Xonadon biriktirish</a>
+      {% else %}<span class="badge text-bg-light border">{{ r.get_housing_type_display }}</span>{% endif %}
+    </div>
+  </div>
+</div>
+{% endwith %}

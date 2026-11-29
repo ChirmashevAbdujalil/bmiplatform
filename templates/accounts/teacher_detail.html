@@ -28,7 +28,7 @@
     <a href="{% url 'accounts:teacher_report' teacher.pk %}" class="btn btn-gold"><i class="bi bi-file-earmark-word me-1"></i>Ilmiy faoliyat ma’lumotnomasi</a>
     {% if is_self %}<a href="{% url 'accounts:edit_contacts' %}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Aloqa ma’lumotlari</a>{% endif %}
   </div>
-  {% if request.user.is_kafedra %}
+  {% if request.user.is_kafedra or request.user.is_dekanat %}
   <div class="d-flex gap-2">
     <a href="{% url 'accounts:teacher_edit' teacher.pk %}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Tahrirlash</a>
     <form method="post" action="{% url 'accounts:reset_password' teacher.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">

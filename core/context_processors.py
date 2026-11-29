@@ -18,7 +18,9 @@ def platform(request):
     from .permissions import scope_theses, scope_works
 
     badges = {}
-    if user.is_dekanat:
+    if user.is_moderator:
+        pass
+    elif user.is_dekanat:
         badges["theses"] = scope_theses(user).filter(status=Thesis.Status.PENDING, dekanat_decision="").count()
     elif user.is_sifat or user.is_admin_role:
         badges["theses"] = scope_theses(user).filter(status=Thesis.Status.PENDING, sifat_decision="").count()
@@ -30,5 +32,9 @@ def platform(request):
             evaluations__role=role).count()
     elif user.is_teacher:
         badges["works"] = scope_works(user).filter(status=ScientificWork.Status.RETURNED).count()
+    if user.has_housing and not user.is_student:
+        from housing.permissions import scope_houses
+
+        badges["housing"] = scope_houses(user).filter(rating="xavfli").count()
     ctx["badges"] = badges
     return ctx

@@ -7,9 +7,9 @@
     <a href="{% qs order='' page='' %}" class="{% if order != 'score' %}active{% endif %}"><i class="bi bi-sort-alpha-down"></i> Alifbo bo‘yicha</a>
     <a href="{% qs order='score' page='' %}" class="{% if order == 'score' %}active{% endif %}"><i class="bi bi-trophy"></i> Reyting bo‘yicha</a>
   </div>
-  {% if request.user.is_kafedra %}
+  {% if request.user.is_kafedra or request.user.is_dekanat %}
   <div class="d-flex gap-2">
-    <a href="{% url 'accounts:teacher_import' %}" class="btn btn-gold"><i class="bi bi-file-earmark-word me-1"></i>Word’dan import</a>
+    {% if request.user.is_kafedra %}<a href="{% url 'accounts:teacher_import' %}" class="btn btn-gold"><i class="bi bi-file-earmark-word me-1"></i>Word’dan import</a>{% endif %}
     <a href="{% url 'accounts:teacher_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Qo‘shish</a>
   </div>
   {% endif %}

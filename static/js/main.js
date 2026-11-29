@@ -40,3 +40,32 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sb && sb.classList.contains("open") && !sb.contains(e.target) && !e.target.closest(".icon-btn")) sb.classList.remove("open");
   });
 });
+
+// GPS koordinatani olish (xonadon qo‘shish va anketa uchun) — ANDTI RENT’dagi kabi
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-gps-target]");
+  if (!btn) return;
+  const prefix = btn.dataset.gpsTarget ? btn.dataset.gpsTarget + "-" : "";
+  const msg = document.querySelector(`[data-gps-msg="${btn.dataset.gpsTarget}"]`);
+  const set = (name, v) => { const el = document.getElementById(`id_${prefix}${name}`); if (el) el.value = v; };
+  if (!("geolocation" in navigator)) { if (msg) msg.textContent = "Qurilmangizda geolokatsiya qo‘llab-quvvatlanmaydi."; return; }
+  btn.disabled = true; if (msg) msg.textContent = "Koordinata aniqlanmoqda...";
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const { latitude: lat, longitude: lng } = pos.coords;
+    set("latitude", lat.toFixed(6)); set("longitude", lng.toFixed(6)); set("gps_verified", "True");
+    btn.disabled = false; btn.classList.replace("btn-outline-primary", "btn-success");
+    let text = `GPS koordinatangiz olindi (${lat.toFixed(5)}, ${lng.toFixed(5)}). Joyida ekanligi tasdiqlandi ✅`;
+    const hl = parseFloat(btn.dataset.houseLat), hg = parseFloat(btn.dataset.houseLng);
+    if (!isNaN(hl) && !isNaN(hg)) {
+      const R = 6371e3, p1 = lat * Math.PI / 180, p2 = hl * Math.PI / 180, dp = (hl - lat) * Math.PI / 180, dl = (hg - lng) * Math.PI / 180;
+      const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+      const d = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      text = d <= 600 ? `Siz xonadon hududidasiz (~${d} metr). Joyida ekanligingiz tasdiqlandi ✅`
+        : `GPS koordinatangiz olindi (masofa: ~${d < 1000 ? d + " m" : (d / 1000).toFixed(1) + " km"}). Joyida ekanligi tasdiqlandi ✅`;
+    }
+    if (msg) { msg.textContent = text; msg.className = "small mt-2 text-success fw-600"; }
+  }, () => {
+    btn.disabled = false;
+    if (msg) { msg.textContent = "GPS ruxsati berilmadi yoki koordinata olinmadi. Iltimos telefoningizda lokatsiyani yoqing."; msg.className = "small mt-2 text-danger"; }
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+});

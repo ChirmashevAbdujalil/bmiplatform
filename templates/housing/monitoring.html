@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Turar joy monitoringi{% endblock %}
+{% block page_title %}Talabalar turar joyi monitoringi{% endblock %}
+{% block content %}
+{% with u=request.user %}
+<div class="profile-hero mb-4">
+  <div class="d-flex flex-wrap align-items-center gap-3 position-relative">
+    <div class="flex-grow-1">
+      <span class="chip mb-2"><i class="bi bi-house-heart"></i>Turar joy monitoringi · {{ u.get_role_display }}</span>
+      <h2>Ijarada yashovchi talabalar monitoringi</h2>
+      <div class="meta mt-1">
+        {% if u.is_housing_global %}Barcha fakultetlar va kafedralar bo‘yicha institut monitoringini to‘liq kuzatmoqdasiz.
+        {% elif u.is_dekanat %}<strong>{{ u.faculty }}</strong> bo‘yicha nazorat olib bormoqdasiz.
+        {% elif u.is_kafedra %}<strong>{{ u.department }}</strong> o‘qituvchilari va talabalari nazorati.
+        {% else %}Sizga biriktirilgan talabalar xonadonlarini o‘rganish va monitoring qilish stoli.{% endif %}
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if u.is_teacher %}<a href="{% url 'housing:inspect_start' %}" class="btn btn-success"><i class="bi bi-house-check me-1"></i>Xonadonlar &amp; Anketa</a>{% endif %}
+      {% if u.is_housing_global or u.is_dekanat or u.is_kafedra %}<a href="{% url 'housing:analytics' %}?export=xlsx" class="btn btn-gold"><i class="bi bi-file-earmark-excel me-1"></i>Vazirlik hisoboti (Excel)</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if u.is_teacher %}{% include "housing/_guide.html" %}{% endif %}
+
+<div class="card mb-4">
+  <div class="card-header justify-content-between"><span><i class="bi bi-speedometer2"></i> Ijarada yashovchi talabalar monitoringi</span><span class="small text-muted fw-normal">{{ scope_title }}</span></div>
+  <div class="card-body">
+    {% include "housing/_stats.html" %}
+    {% include "housing/_distribution.html" %}
+  </div>
+</div>
+
+{% if u.is_teacher %}
+<div class="card mb-4">
+  <div class="card-header justify-content-between"><span><i class="bi bi-people"></i> Sizga biriktirilgan talabalar xonadonlari</span><a href="{% url 'housing:map' %}" class="small"><i class="bi bi-geo-alt"></i> Xaritada ko‘rish</a></div>
+  <div class="card-body">
+    {% for s in my_students %}{% include "housing/_student_house_row.html" %}
+    {% empty %}<div class="empty-state"><i class="bi bi-person-x"></i>Sizga hali tyutor sifatida talaba biriktirilmagan.</div>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if ranking %}
+<div class="card mb-4">
+  <div class="card-header justify-content-between flex-wrap">
+    <span><i class="bi bi-trophy"></i> {{ ranking_title }}</span>
+    {% if u.is_dekanat or u.is_kafedra %}
+    <div class="btn-group btn-group-sm">
+      <a href="?" class="btn {% if ranking_view != 'faculties' %}btn-primary{% else %}btn-light{% endif %}">{% if u.is_dekanat %}Kafedralar{% else %}Tyutorlar{% endif %}</a>
+      <a href="?reyting=faculties" class="btn {% if ranking_view == 'faculties' %}btn-primary{% else %}btn-light{% endif %}">Fakultetlar</a>
+    </div>
+    {% endif %}
+  </div>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th style="width:60px">O‘rin</th><th>{{ ranking_col }}</th><th class="text-center">Talabalar</th><th class="text-center">O‘rganilgan</th><th style="width:28%">Ijro darajasi</th><th class="text-center">Xavfli</th></tr></thead>
+    <tbody>{% for r in ranking %}
+      <tr><td><span class="rank-badge {% if forloop.counter <= 3 %}rank-{{ forloop.counter }}{% endif %}">{{ forloop.counter }}</span></td>
+        <td class="fw-600 small">{{ r.name }}</td><td class="text-center">{{ r.total }}</td><td class="text-center text-success fw-bold">{{ r.inspected }}</td>
+        <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1"><div class="progress-bar" style="width:{{ r.percent }}%;background:{% if r.percent == 100 %}var(--success){% else %}var(--primary){% endif %}"></div></div><strong class="small">{{ r.percent }}%</strong></div></td>
+        <td class="text-center">{% if r.critical %}<span class="status status-danger">{{ r.critical }} ta</span>{% else %}<span class="text-muted">0</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6"><div class="empty-state">Ma’lumot yo‘q</div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header justify-content-between"><span><i class="bi bi-file-earmark-text"></i> Oxirgi rasmiylashtirilgan o‘rganish aktlari</span><a href="{% url 'housing:acts' %}" class="small">Barcha aktlar ({{ acts_total }}) <i class="bi bi-chevron-right"></i></a></div>
+  <div class="card-body"><div class="row g-3">
+    {% for a in recent_acts %}<div class="col-md-6 col-xl-4">{% include "housing/_act_card.html" %}</div>
+    {% empty %}<div class="col-12"><div class="empty-state py-3"><i class="bi bi-file-earmark"></i>Hali akt tuzilmagan</div></div>{% endfor %}
+  </div></div>
+</div>
+{% endwith %}
+{% endblock %}

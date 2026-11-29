@@ -1,0 +1,13 @@
+{% load static %}<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>Monitoring hisoboti {{ today|date:"d.m.Y" }}</title>
+<style>@page{size:A4;margin:18mm}body{font-family:Arial,sans-serif;font-size:11pt;color:#111}.h{text-align:center;border-bottom:2px solid #0b2e59;padding-bottom:10px;margin-bottom:14px}
+.h h1{font-size:14pt;margin:0 0 4px}.h h2{font-size:12pt;color:#0b2e59;margin:0 0 4px}.stats{display:flex;gap:8px;margin:12px 0}.b{border:1px solid #ccc;border-radius:6px;padding:8px;flex:1;text-align:center}.b .n{font-size:18pt;font-weight:bold}
+table{width:100%;border-collapse:collapse;font-size:10pt}th,td{border:1px solid #bbb;padding:6px 8px}th{background:#eef2f8;text-align:left}.sign{margin-top:40px;display:flex;justify-content:space-between}.sign div{width:45%;border-top:1px solid #333;padding-top:4px}</style></head>
+<body onload="window.print()">
+<div class="h"><h1>{{ UNIVERSITY_NAME|upper }}</h1><h2>Talabalar turar joyi monitoringi — Rasmiy yig‘ma hisobot</h2><div>Hisobot sanasi: <strong>{{ today|date:"d.m.Y" }}</strong> | Mas’ul: <strong>{{ request.user.full_name }}</strong> ({{ request.user.get_role_display }})</div></div>
+<div class="stats"><div class="b"><div class="n">{{ stats.total }}</div>Jami</div><div class="b"><div class="n">{{ stats.inspected }}</div>O‘rganilgan</div><div class="b"><div class="n">{{ stats.coverage }}%</div>Qamrov</div><div class="b"><div class="n" style="color:#16a34a">{{ stats.good }}</div>Yaxshi</div><div class="b"><div class="n" style="color:#d97706">{{ stats.sat }}</div>Qoniqarli</div><div class="b"><div class="n" style="color:#dc2626">{{ stats.poor }}</div>Xavfli</div></div>
+<p style="font-weight:bold;border-left:4px solid #0b2e59;padding-left:8px">Fakultetlar kesimida</p>
+<table><thead><tr><th>Fakultet</th><th>Jami</th><th>O‘rganilgan</th><th>Qamrov</th><th>Shartnomali</th><th>Xavfli</th></tr></thead><tbody>
+{% for r in faculty_rows %}<tr><td>{{ r.name }}</td><td>{{ r.total }}</td><td>{{ r.inspected }}</td><td>{{ r.coverage }}%</td><td>{{ r.contract }}</td><td>{{ r.poor }}</td></tr>{% endfor %}</tbody></table>
+<p style="margin-top:14px">Jami <strong>{{ stats.total }}</strong> nafar talabadan <strong>{{ stats.inspected }}</strong> nafari ({{ stats.coverage }}%) joyiga borib o‘rganildi. Aniqlangan <strong>{{ stats.poor }}</strong> ta xavfli holat bo‘yicha tezkor chora-tadbirlar belgilandi. Tuzilgan dalolatnomalar: {{ acts_count }} ta.</p>
+<div class="sign"><div>Mas’ul: {{ request.user.full_name }}</div><div>Imzo / muhr</div></div>
+</body></html>

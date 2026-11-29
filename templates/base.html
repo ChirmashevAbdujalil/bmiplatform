@@ -18,15 +18,14 @@
     <span class="brand-emblem"><i class="bi bi-mortarboard-fill"></i></span>
     <span>
       <span class="brand-title d-block">{{ PLATFORM_NAME }}</span>
-      <span class="brand-sub d-block">Bitiruv malakaviy ishlari va ilmiy faoliyat</span>
+      <span class="brand-sub d-block">BMI, ilmiy faoliyat va turar joy monitoringi</span>
     </span>
   </a>
   <nav>
     <div class="nav-section">Asosiy</div>
-    {% if u.is_teacher or u.is_student %}
-      <a class="nav-link {% if un == 'teacher_detail' or un == 'student_detail' %}active{% endif %}" href="{% url 'accounts:my_profile' %}"><i class="bi bi-person-badge"></i> Mening profilim</a>
-    {% else %}
-      <a class="nav-link {% if ns == 'core' and un == 'dashboard' %}active{% endif %}" href="{% url 'core:dashboard' %}"><i class="bi bi-grid-1x2"></i> Bosh sahifa</a>
+    <a class="nav-link {% if ns == 'core' and un == 'dashboard' %}active{% endif %}" href="{% url 'core:dashboard' %}"><i class="bi bi-grid-1x2"></i> {% if u.is_teacher or u.is_student %}Mening kabinetim{% else %}Bosh sahifa{% endif %}</a>
+    {% if u.is_teacher %}
+      <a class="nav-link {% if un == 'teacher_detail' %}active{% endif %}" href="{% url 'accounts:my_profile' %}"><i class="bi bi-person-badge"></i> Mening profilim</a>
     {% endif %}
 
     {% if u.is_manager %}
@@ -41,12 +40,13 @@
       {% endif %}
     {% endif %}
 
+    {% if u.has_bmi %}
     <div class="nav-section">Bitiruv ishlari</div>
     {% if u.is_student %}
       <a class="nav-link" href="{% url 'accounts:student_detail' u.pk %}#bmi"><i class="bi bi-journal-bookmark"></i> Mavzu va rahbarim</a>
     {% else %}
       <a class="nav-link {% if ns == 'theses' and un != 'import' %}active{% endif %}" href="{% url 'theses:list' %}">
-        <i class="bi bi-journal-check"></i> {% if u.is_teacher %}Talabalarim{% elif u.is_kafedra %}BMI mavzulari{% else %}BMI kelishuvi{% endif %}
+        <i class="bi bi-journal-check"></i> {% if u.is_teacher %}BMI talabalarim{% elif u.is_kafedra %}BMI mavzulari{% else %}BMI kelishuvi{% endif %}
         {% if badges.theses %}<span class="badge rounded-pill">{{ badges.theses }}</span>{% endif %}
       </a>
       {% if u.is_kafedra %}
@@ -56,7 +56,7 @@
 
     <div class="nav-section">Ilmiy faoliyat</div>
     <a class="nav-link {% if ns == 'research' and un != 'criteria' and un != 'criterion_edit' and un != 'create' %}active{% endif %}" href="{% url 'research:list' %}">
-      <i class="bi bi-journal-richtext"></i> {% if u.is_teacher or u.is_student %}Ilmiy ishlarim{% else %}Ilmiy ishlarni baholash{% endif %}
+      <i class="bi bi-journal-richtext"></i> {% if u.is_teacher or u.is_student %}Ilmiy ishlarim{% elif u.is_rector %}Ilmiy ishlar{% else %}Ilmiy ishlarni baholash{% endif %}
       {% if badges.works %}<span class="badge rounded-pill">{{ badges.works }}</span>{% endif %}
     </a>
     {% if u.is_teacher %}
@@ -67,6 +67,30 @@
     {% endif %}
     {% if u.is_manager %}
       <a class="nav-link {% if un == 'statistics' %}active{% endif %}" href="{% url 'core:statistics' %}"><i class="bi bi-bar-chart-line"></i> Statistika</a>
+    {% endif %}
+    {% endif %}
+
+    {% if u.has_housing %}
+    <div class="nav-section">Turar joy monitoringi</div>
+    {% if u.is_student %}
+      <a class="nav-link" href="{% url 'accounts:student_detail' u.pk %}#turar-joy"><i class="bi bi-house-heart"></i> Mening turar joyim</a>
+      <a class="nav-link {% if ns == 'housing' and un == 'acts' %}active{% endif %}" href="{% url 'housing:acts' %}"><i class="bi bi-file-earmark-check"></i> O‘rganish aktlari</a>
+    {% else %}
+      <a class="nav-link {% if ns == 'housing' and un == 'monitoring' %}active{% endif %}" href="{% url 'housing:monitoring' %}"><i class="bi bi-speedometer2"></i> Monitoring</a>
+      <a class="nav-link {% if ns == 'housing' and un == 'houses' %}active{% endif %}" href="{% url 'housing:houses' %}"><i class="bi bi-houses"></i> Xonadonlar</a>
+      <a class="nav-link {% if ns == 'housing' and un == 'students' or un == 'residence_edit' or un == 'student_create' %}active{% endif %}" href="{% url 'housing:students' %}"><i class="bi bi-person-lines-fill"></i> {% if u.is_teacher %}Tyutorlikdagi talabalar{% else %}Turar joy reyestri{% endif %}</a>
+      <a class="nav-link {% if ns == 'housing' and un == 'map' %}active{% endif %}" href="{% url 'housing:map' %}"><i class="bi bi-geo-alt"></i> Xarita (lokatsiya)</a>
+      <a class="nav-link {% if ns == 'housing' and un == 'acts' or un == 'act' or un == 'inspect' %}active{% endif %}" href="{% url 'housing:acts' %}"><i class="bi bi-file-earmark-check"></i> O‘rganish aktlari</a>
+      <a class="nav-link {% if ns == 'housing' and un == 'problems' %}active{% endif %}" href="{% url 'housing:problems' %}"><i class="bi bi-exclamation-triangle"></i> Aniqlangan muammolar
+        {% if badges.housing %}<span class="badge rounded-pill" style="background:var(--danger);color:#fff">{{ badges.housing }}</span>{% endif %}</a>
+      {% if not u.is_teacher %}
+        <a class="nav-link {% if ns == 'housing' and un == 'tutors' %}active{% endif %}" href="{% url 'housing:tutors' %}"><i class="bi bi-briefcase"></i> Xodimlar va tyutorlar</a>
+        <a class="nav-link {% if ns == 'housing' and un == 'analytics' %}active{% endif %}" href="{% url 'housing:analytics' %}"><i class="bi bi-building"></i> Tahliliy hisobotlar</a>
+      {% endif %}
+      {% if u.is_dekanat %}
+        <a class="nav-link {% if ns == 'housing' and un == 'students_import' %}active{% endif %}" href="{% url 'housing:students_import' %}"><i class="bi bi-file-earmark-excel"></i> Excel import (turar joy)</a>
+      {% endif %}
+    {% endif %}
     {% endif %}
 
     {% if u.is_admin_role or u.is_sifat %}
@@ -143,7 +167,7 @@
   </main>
   <footer class="footer d-flex justify-content-between flex-wrap gap-2">
     <span>{{ UNIVERSITY_NAME }} · {{ PLATFORM_NAME }}</span>
-    <span>Bitiruv malakaviy ishlari va ilmiy faoliyatni raqamlashtirish tizimi</span>
+    <span>Bitiruv ishlari, ilmiy faoliyat va talabalar turar joyi monitoringining yagona tizimi</span>
   </footer>
 </div>
 {% endwith %}

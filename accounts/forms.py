@@ -23,9 +23,9 @@ class StyledFormMixin:
 class LoginForm(StyledFormMixin, AuthenticationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["username"].label = "Login"
+        self.fields["username"].label = "Login yoki telefon"
         self.fields["password"].label = "Parol"
-        self.fields["username"].widget.attrs["placeholder"] = "Login yoki Talaba ID"
+        self.fields["username"].widget.attrs["placeholder"] = "Login, Talaba ID yoki telefon raqami"
         self.fields["password"].widget.attrs["placeholder"] = "Parol"
         self._style()
 
@@ -71,6 +71,7 @@ class TeacherForm(BaseUserForm):
     position = forms.CharField(label="Lavozimi", required=False)
     degree = forms.CharField(label="Ilmiy darajasi", required=False)
     academic_title = forms.CharField(label="Ilmiy unvoni", required=False)
+    specialty = forms.CharField(label="Mutaxassislik yo‘nalishi / fani", required=False)
     max_students = forms.IntegerField(label="Maksimal talabalar soni", min_value=1, max_value=50, initial=10)
     department = forms.ModelChoiceField(label="Kafedra", queryset=Department.objects.all(), required=False)
 
@@ -78,10 +79,14 @@ class TeacherForm(BaseUserForm):
         super().__init__(*args, **kwargs)
         profile = getattr(self.instance, "teacher_profile", None) if self.instance.pk else None
         if profile:
-            for f in ("position", "degree", "academic_title", "max_students"):
+            for f in ("position", "degree", "academic_title", "specialty", "max_students"):
                 self.fields[f].initial = getattr(profile, f)
         if manager is not None and manager.is_kafedra:
             del self.fields["department"]
+        elif manager is not None and manager.is_dekanat:
+            self.fields["department"].queryset = Department.objects.filter(faculty=manager.faculty)
+            self.fields["department"].required = True
+            self.fields["department"].initial = self.instance.department_id
         else:
             self.fields["department"].required = True
             self.fields["department"].initial = self.instance.department_id
@@ -89,7 +94,7 @@ class TeacherForm(BaseUserForm):
 
     def save_profile(self, user):
         profile, _ = TeacherProfile.objects.get_or_create(user=user)
-        for f in ("position", "degree", "academic_title", "max_students"):
+        for f in ("position", "degree", "academic_title", "specialty", "max_students"):
             setattr(profile, f, self.cleaned_data[f])
         profile.save()
         return profile

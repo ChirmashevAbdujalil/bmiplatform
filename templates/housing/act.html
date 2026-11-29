@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Dalolatnoma {{ act.act_number }}{% endblock %}
+{% block page_title %}Rasmiy dalolatnoma (akt): {{ act.act_number }}{% endblock %}
+{% block head %}
+<style>
+  .act-doc { background:#fff; max-width: 860px; margin: 0 auto; padding: 36px 44px; border:1px solid var(--border); border-radius: 8px; font-family: "Times New Roman", serif; color:#111; font-size: 14px; }
+  .act-doc h1 { font-size: 22px; letter-spacing: .08em; } .act-doc table { width:100%; border-collapse: collapse; }
+  .act-doc th, .act-doc td { border:1px solid #444; padding:6px 8px; vertical-align: top; } .act-doc th { background:#eef2f8; }
+  .act-doc .sign { border-top:1px solid #333; margin-top:42px; padding-top:4px; }
+  @media print { .act-doc { border:0; padding:0; max-width:none; } body { background:#fff; } .content { padding:0; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-actions no-print">
+  <a href="{% url 'housing:acts' %}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Aktlar ro‘yxati</a>
+  <div class="d-flex gap-2">
+    {% if not request.user.is_student %}<a href="{% url 'housing:inspect' act.house_id %}" class="btn btn-light"><i class="bi bi-arrow-repeat me-1"></i>Qayta o‘rganish</a>{% endif %}
+    <button onclick="window.print()" class="btn btn-gold"><i class="bi bi-printer me-1"></i>Chop etish / PDF saqlash</button>
+  </div>
+</div>
+<div class="act-doc">
+  <div class="text-center mb-3">
+    <div style="font-size:13px">O‘zbekiston Respublikasi Oliy ta’lim, fan va innovatsiyalar vazirligi</div>
+    <div class="fw-bold" style="font-size:16px">{{ UNIVERSITY_NAME|upper }}</div>
+    <div style="font-size:13px">Talabaning turar joyi va yashash sharoitlarini o‘rganish bo‘yicha</div>
+    <h1 class="fw-bold mt-2 mb-2">DALOLATNOMA (AKT)</h1>
+    <div class="d-flex justify-content-between" style="font-size:13px"><span>Hujjat raqami: <strong>{{ act.act_number }}</strong></span><span>Sana: <strong>{{ act.visit_date|date:"d.m.Y" }}</strong></span></div>
+  </div>
+  <p class="mb-1 fw-bold">O‘rganish o‘tkazgan mas’ul xodimlar:</p>
+  <ul class="mb-3">
+    <li>Mas’ul ustoz / tyutor: <strong>{{ act.teacher_name }}</strong></li>
+    <li>Profilaktika inspektori: <strong>{{ act.inspector_name|default:"—" }}</strong></li>
+    <li>Fakultet va mahalla fuqarolar yig‘ini faollari ishtirokida</li>
+  </ul>
+  <table class="mb-3">
+    <tr><th style="width:34%">Talaba(lar) F.I.Sh.</th><td>{{ act.student_names|default:"—" }}</td></tr>
+    <tr><th>Fakultet / kafedra / guruh</th><td>{{ act.faculty|default:"—" }}{% if act.department %} / {{ act.department }}{% endif %}{% if act.group %} / {{ act.group }}{% endif %}</td></tr>
+    <tr><th>Andijondagi yashash manzili</th><td>{{ act.house_address }}{% if act.neighborhood %}, {{ act.neighborhood }}{% endif %} ({{ act.house.code }})<br><small>GPS koordinatalar{% if act.gps_verified %} (joyida tasdiqlangan){% endif %}: {{ act.latitude|stringformat:".5f" }}, {{ act.longitude|stringformat:".5f" }}</small></td></tr>
+  </table>
+  <div class="d-flex justify-content-between align-items-center mb-1"><strong>O‘rganish natijalari va 100 ballik baholash:</strong>
+    <strong>Umumiy ball: {{ act.total_score }} / 100 ({{ act.get_rating_display|upper }})</strong></div>
+  <table class="mb-3">
+    <thead><tr><th>Ko‘rsatkich / mezon</th><th>Aniqlangan holat</th><th>Xulosa</th></tr></thead>
+    <tbody>
+      <tr><td>Isitish tizimi turi</td><td>{{ act.get_heating_system_display }}</td><td>{% if act.heating_system == 'qolbola' %}<strong style="color:#b42318">⚠️ Qat’iy taqiqlangan! Xavfli</strong>{% else %}Me’yor talablariga mos{% endif %}</td></tr>
+      <tr><td>Is gazi detektori (datchik)</td><td>{% if act.gas_detector %}O‘rnatilgan va ishlamoqda{% else %}Mavjud emas{% endif %}</td><td>{% if act.gas_detector %}Xavfsiz{% else %}⚠️ Zudlik bilan o‘rnatish lozim{% endif %}</td></tr>
+      <tr><td>Bir talabaga to‘g‘ri keladigan maydon</td><td>{{ act.area_per_student }} kv.m / talaba</td><td>{% if act.area_per_student >= 10 %}SanPiN talablariga mos{% else %}Maydon yetarli emas{% endif %}</td></tr>
+      <tr><td>Elektr va yong‘in xavfsizligi</td><td>{% if act.electrical_wiring_safety %}Xavfsiz{% else %}Xavfli simlar{% endif %}; yong‘in: {% if act.fire_safety %}mos{% else %}mos emas{% endif %}</td><td>Simlar va rozetkalar holati</td></tr>
+      <tr><td>Gaz jihozlari</td><td>{% if act.gas_appliance_safety %}Soz{% else %}Nosoz (gaz sizishi xavfi){% endif %}</td><td>{% if act.gas_appliance_safety %}Xavfsiz{% else %}⚠️ Xavfli{% endif %}</td></tr>
+      <tr><td>Sanitariya va gigiyena</td><td>Tozalik: {{ act.get_cleanliness_display }}; oshxona: {{ act.get_kitchen_cleanliness_display }}; hojatxona: {{ act.get_bathroom_condition_display }}{% if act.mold_or_humidity %}; <strong>zax / mog‘or bor</strong>{% endif %}</td><td>Yashash gigiyenasi talablari</td></tr>
+      <tr><td>Kommunal sharoitlar</td><td>Gaz: {{ act.get_gas_type_display }}; suv: {{ act.get_drinking_water_display }}; issiq suv: {{ act.hot_water|yesno:"bor,yo‘q" }}; internet: {{ act.get_internet_display }}</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <table class="mb-3" style="font-size:13px">
+    <thead><tr><th>Yashash sharoiti</th><th>Isitish va kommunal</th><th>Sanitariya</th><th>Jihozlar</th><th>O‘qish va dam olish</th><th>Xavfsizlik</th><th>JAMI</th></tr></thead>
+    <tbody><tr class="text-center"><td>{{ act.score_living }}/20</td><td>{{ act.score_heating }}/20</td><td>{{ act.score_sanitation }}/20</td><td>{{ act.score_appliances }}/15</td><td>{{ act.score_study }}/10</td><td>{{ act.score_safety }}/15</td><td><strong>{{ act.total_score }}/100</strong></td></tr></tbody>
+  </table>
+  <p class="mb-1"><strong>Maishiy jihozlar:</strong> {% for label, state in appliances %}{{ label }} — {% if state == 'soz' %}soz{% elif state == 'nosoz' %}nosoz{% else %}yo‘q{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>
+  <p class="mb-1"><strong>Ustoz / tyutor va komissiya xulosasi:</strong> {{ act.notes }}</p>
+  <p><strong>Belgilangan chora-tadbirlar va muddatlar:</strong> {{ act.assigned_measures }}</p>
+  {% if act.photos.all %}
+  <p class="fw-bold mb-2">Joyidan olingan foto-faktlar:</p>
+  <div class="d-flex flex-wrap gap-2 mb-3">{% for ph in act.photos.all %}<img src="{{ ph.image.url }}" alt="Dalil" style="width:180px;height:130px;object-fit:cover;border:1px solid #999">{% endfor %}</div>
+  {% endif %}
+  <div class="row mt-4">
+    <div class="col-4"><div>Mas’ul ustoz / tyutor:</div><div class="sign">{{ act.teacher_name }}</div></div>
+    <div class="col-4"><div>Profilaktika inspektori:</div><div class="sign">{{ act.inspector_name|default:"&nbsp;" }}</div></div>
+    <div class="col-4"><div>Talaba / xonadon egasi:</div><div class="sign">{{ act.student_names|truncatechars:40|default:act.house.landlord_name }}</div></div>
+  </div>
+</div>
+{% endblock %}

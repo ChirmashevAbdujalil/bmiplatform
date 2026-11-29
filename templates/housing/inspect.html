@@ -1,0 +1,139 @@
+{% extends "base.html" %}{% load bmi %}
+{% block title %}O‘rganish anketasi{% endblock %}
+{% block page_title %}{{ house.code }} — Xonadon o‘rganish anketasi{% endblock %}
+{% block head %}<style>
+  .step-n{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;background:var(--primary);color:#fff;font-weight:700;font-size:.8rem;margin-right:.4rem}
+  .check-tile{display:flex;gap:.5rem;align-items:center;padding:.55rem .7rem;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-size:.85rem}
+  .danger-box{border-color:#f1c4bf!important;background:#fff7f6}
+  .score-bar{position:sticky;bottom:12px;z-index:20;background:var(--navy-900);color:#fff;border-radius:14px;padding:.75rem 1rem;box-shadow:0 10px 30px rgba(7,26,51,.35)}
+</style>{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" id="inspForm">{% csrf_token %}
+{{ form.latitude }}{{ form.longitude }}{{ form.gps_verified }}
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+<div class="card mb-3" style="border-color:#bfe3cf">
+  <div class="card-header"><span class="step-n">1</span> O‘rganilayotgan xonadon va GPS lokatsiya</div>
+  <div class="card-body">
+    <div class="row g-3 align-items-start">
+      <div class="col-lg-7">
+        <span class="badge text-bg-success font-monospace">{{ house.code }}</span>
+        <div class="fw-bold fs-6 mt-1" style="color:var(--navy-800)">{{ house.address }}</div>
+        <div class="small text-muted">{{ house.district }}, {{ house.neighborhood }} · Egasi: <strong>{{ house.landlord_name }}</strong> {% if house.landlord_phone %}({{ house.landlord_phone }}){% endif %}</div>
+        <div class="small fw-600 mt-2">Yashovchi talabalar ({{ residents|length }} nafar):</div>
+        {% for s in residents %}<span class="badge text-bg-light border me-1 mt-1"><i class="bi bi-mortarboard"></i> {{ s.full_name }} ({{ s.student_profile.group_name }})</span>{% empty %}<span class="small text-muted">Talaba biriktirilmagan</span>{% endfor %}
+      </div>
+      <div class="col-lg-5">
+        <label class="form-label">Boshqa xonadon</label>
+        <select class="form-select form-select-sm mb-2" onchange="if(this.value) location='{% url 'housing:inspect_start' %}?house='+this.value">
+          {% for h in houses %}<option value="{{ h.pk }}" {% if h.pk == house.pk %}selected{% endif %}>{{ h.code }} — {{ h.address|truncatechars:40 }}</option>{% endfor %}</select>
+        <button type="button" class="btn btn-success btn-sm w-100" data-gps-target="" data-house-lat="{{ house.latitude|stringformat:'f' }}" data-house-lng="{{ house.longitude|stringformat:'f' }}"><i class="bi bi-crosshair me-1"></i>GPS: joyida ekanligimni tasdiqlash</button>
+        <div class="small mt-2" data-gps-msg="">Telefoningizda lokatsiyani yoqing va tugmani bosing.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-header justify-content-between"><span><span class="step-n">2</span> Xonadon fotosuratlari (joyida rasmga oling)</span>
+  <label class="btn btn-primary btn-sm mb-0"><i class="bi bi-camera me-1"></i>Rasmga olish{{ form.photos }}</label></div>
+  <div class="card-body"><div id="photoPreview" class="d-flex flex-wrap gap-2"><span class="small text-muted">Rasmlar avtomatik siqiladi (1200px). Bir nechta rasm tanlash mumkin.</span></div></div></div>
+
+<div class="card mb-3 danger-box"><div class="card-header" style="background:#fff7f6"><span class="step-n" style="background:var(--danger)">3</span> Xavfsizlik holati (eng muhim!)</div>
+  <div class="card-body"><div class="row g-2">
+    {% for f in form %}{% if f.name|in_list:"gas_appliance_safety electrical_wiring_safety heating_safety gas_detector fire_safety emergency_exit door_window_condition" %}
+      <div class="col-md-6"><label class="check-tile">{{ f }} <span>{{ f.label }}</span></label></div>{% endif %}{% endfor %}
+  </div></div></div>
+
+<div class="card mb-3"><div class="card-header"><span class="step-n">4</span> Isitish va kommunal sharoitlar</div>
+  <div class="card-body"><div class="row g-3">
+    {% for f in form %}{% if f.name|in_list:"heating_system gas_type drinking_water sewerage internet toilet" %}
+      <div class="col-md-4"><label class="form-label">{{ f.label }}</label>{{ f }}</div>{% endif %}{% endfor %}
+    {% for f in form %}{% if f.name|in_list:"electricity hot_water bathroom" %}
+      <div class="col-md-4"><label class="check-tile">{{ f }} <span>{{ f.label }}</span></label></div>{% endif %}{% endfor %}
+  </div></div></div>
+
+<div class="card mb-3"><div class="card-header"><span class="step-n">5</span> Sanitariya va gigiyena</div>
+  <div class="card-body"><div class="row g-3">
+    {% for f in form %}{% if f.name|in_list:"cleanliness kitchen_cleanliness bathroom_condition" %}
+      <div class="col-md-4"><label class="form-label">{{ f.label }}</label>{{ f }}</div>{% endif %}{% endfor %}
+    {% for f in form %}{% if f.name|in_list:"waste_management ventilation natural_light mold_or_humidity" %}
+      <div class="col-md-3"><label class="check-tile {% if f.name == 'mold_or_humidity' %}danger-box{% endif %}">{{ f }} <span>{{ f.label }}</span></label></div>{% endif %}{% endfor %}
+  </div></div></div>
+
+<div class="card mb-3"><div class="card-header"><span class="step-n">6</span> Maishiy texnika va jihozlar</div>
+  <div class="card-body"><div class="row g-2">
+    {% for f in form.appliance_fields %}<div class="col-6 col-md-4 col-xl-3"><label class="form-label">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+  </div></div></div>
+
+<div class="card mb-3"><div class="card-header"><span class="step-n">7</span> Sig‘im va maydon</div>
+  <div class="card-body"><div class="row g-3">
+    {% for f in form %}{% if f.name|in_list:"total_area living_area rooms_count bedrooms_count total_residents" %}
+      <div class="col-6 col-md"><label class="form-label">{{ f.label }}</label>{{ f }}</div>{% endif %}{% endfor %}
+    <div class="col-12 small text-muted">Talabalar soni: <strong id="studentsCount">{{ residents|length|default:1 }}</strong> · Bir talabaga: <strong id="areaPer">—</strong> kv.m</div>
+  </div></div></div>
+
+<div class="card mb-3"><div class="card-header"><span class="step-n">8</span> Ustoz / mas’ul xodim xulosasi va tavsiyalari</div>
+  <div class="card-body"><div class="row g-3">
+    <div class="col-md-4"><label class="form-label">{{ form.inspector_name.label }}</label>{{ form.inspector_name }}</div>
+    <div class="col-md-8"><label class="form-label">{{ form.notes.label }}</label>{{ form.notes }}</div>
+    <div class="col-12"><label class="form-label">{{ form.assigned_measures.label }}</label>{{ form.assigned_measures }}</div>
+  </div></div></div>
+
+<div class="score-bar d-flex flex-wrap align-items-center gap-3">
+  <div><div class="small" style="color:#9fb2cc">Yakuniy baho</div><div class="fs-4 fw-bold"><span id="totalScore">0</span> / 100 ball</div></div>
+  <span id="ratingBadge" class="badge fs-6">—</span>
+  <div class="small flex-grow-1" style="color:#c9d5e6" id="scoreParts"></div>
+  <a href="{% url 'housing:houses' %}" class="btn btn-light btn-sm">Bekor qilish</a>
+  <button class="btn btn-success"><i class="bi bi-save me-1"></i>Anketani saqlash va akt tuzish</button>
+</div>
+</form>
+
+{% if history %}
+<div class="card mt-4"><div class="card-header"><i class="bi bi-clock-history"></i> Shu xonadonning oldingi aktlari</div>
+  <div class="list-group list-group-flush">{% for a in history %}<a href="{% url 'housing:act' a.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between"><span>{{ a.act_number }} · {{ a.visit_date|date:"d.m.Y" }} · {{ a.teacher_name }}</span><span class="status status-{{ a.rating_color }}">{{ a.total_score }} ball</span></a>{% endfor %}</div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+// 100 ballik avtomatik hisoblash — server bilan bir xil formula (housing/scoring.py)
+(function () {
+  const f = document.getElementById("inspForm");
+  const val = (n) => { const el = f.elements[n]; return el ? (el.type === "checkbox" ? el.checked : el.value) : null; };
+  const num = (n) => parseInt(val(n) || 0, 10);
+  const students = Math.max(1, parseInt(document.getElementById("studentsCount").textContent, 10) || 1);
+  const appKeys = ["fridge","washingMachine","gasStove","electricStove","studyDesk","beddings","furniture","tv","ac","vacuum"];
+  function calc() {
+    const area = Math.round(num("living_area") / students);
+    document.getElementById("areaPer").textContent = area;
+    let living = area >= 16 ? 10 : area >= 10 ? 6 : 3; living += num("rooms_count") >= 3 ? 5 : 3; living += num("bedrooms_count") >= 2 ? 5 : 2;
+    const hs = val("heating_system");
+    let heating = (hs === "markaziy" || hs === "tabiiy_gaz") ? 8 : hs === "elektr" ? 5 : 1;
+    if (val("electricity")) heating += 4; heating += val("drinking_water") === "markaziy" ? 3 : 1; if (val("hot_water")) heating += 3; if (val("internet") !== "mavjud_emas") heating += 2;
+    const g = (v, a, b) => v === "alo" ? a : v === "yaxshi" ? b : 1;
+    let san = g(val("cleanliness"), 6, 4) + g(val("kitchen_cleanliness"), 5, 3) + g(val("bathroom_condition"), 5, 3);
+    if (!val("mold_or_humidity")) san += 2; if (val("ventilation") && val("natural_light")) san += 2;
+    const good = appKeys.filter((k) => val("app_" + k) === "soz").length;
+    const apps = Math.min(15, Math.round(good / 10 * 15));
+    let study = (val("app_studyDesk") === "soz" ? 5 : 0) + (val("app_beddings") === "soz" ? 3 : 0) + (val("natural_light") ? 2 : 0);
+    let safety = (val("gas_appliance_safety") ? 4 : 0) + (val("electrical_wiring_safety") ? 3 : 0) + (val("heating_safety") ? 3 : 0) + (val("gas_detector") ? 3 : 0) + (val("fire_safety") ? 2 : 0);
+    const total = Math.min(100, living + heating + san + apps + study + safety);
+    const critical = hs === "qolbola" || !val("gas_appliance_safety") || !val("electrical_wiring_safety") || !val("heating_safety") || val("mold_or_humidity");
+    const rating = (critical || total < 60) ? "xavfli" : total < 85 ? "qoniqarli" : "yaxshi";
+    document.getElementById("totalScore").textContent = total;
+    const b = document.getElementById("ratingBadge");
+    b.textContent = critical ? "XAVFLI ⚠️" : rating === "yaxshi" ? "🟢 YAXSHI" : rating === "qoniqarli" ? "🟡 QONIQARLI" : "🔴 XAVFLI";
+    b.className = "badge fs-6 " + (rating === "xavfli" ? "text-bg-danger" : rating === "qoniqarli" ? "text-bg-warning" : "text-bg-success");
+    document.getElementById("scoreParts").textContent = `Sharoit ${living}/20 · Isitish ${heating}/20 · Sanitariya ${san}/20 · Jihozlar ${apps}/15 · O‘qish ${study}/10 · Xavfsizlik ${safety}/15`;
+  }
+  f.addEventListener("input", calc); f.addEventListener("change", calc); calc();
+
+  // Rasm prevyu
+  const inp = f.elements["photos"], prev = document.getElementById("photoPreview");
+  inp.addEventListener("change", () => {
+    prev.innerHTML = "";
+    Array.from(inp.files).forEach((file) => { const img = document.createElement("img"); img.src = URL.createObjectURL(file);
+      img.style.cssText = "width:110px;height:85px;object-fit:cover;border-radius:8px;border:1px solid #ddd"; prev.appendChild(img); });
+  });
+})();
+</script>
+{% endblock %}

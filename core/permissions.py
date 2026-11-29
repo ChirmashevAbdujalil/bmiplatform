@@ -36,13 +36,13 @@ def require_unit(request, field):
 
 
 def _is_global(user):
-    return user.is_admin_role or user.is_sifat
+    return user.is_admin_role or user.is_sifat or user.is_rector
 
 
 def scope_students(user):
     from accounts.models import User
 
-    qs = User.objects.filter(role=User.Role.STUDENT).select_related(
+    qs = User.objects.filter(role=User.Role.STUDENT, is_active=True).select_related(
         "faculty", "department", "student_profile", "student_profile__direction"
     )
     if _is_global(user):
@@ -52,14 +52,16 @@ def scope_students(user):
     if user.is_kafedra:
         return qs.filter(department=user.department)
     if user.is_teacher:
-        return qs.filter(thesis__supervisor=user)
+        from django.db.models import Q
+
+        return qs.filter(Q(thesis__supervisor=user) | Q(residence__tutor=user)).distinct()
     return qs.none()
 
 
 def scope_teachers(user):
     from accounts.models import User
 
-    qs = User.objects.filter(role=User.Role.TEACHER).select_related(
+    qs = User.objects.filter(role=User.Role.TEACHER, is_active=True).select_related(
         "department", "department__faculty", "teacher_profile"
     )
     if _is_global(user):

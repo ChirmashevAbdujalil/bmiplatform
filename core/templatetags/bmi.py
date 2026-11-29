@@ -53,3 +53,9 @@ def approval_steps(thesis):
 def sel(context, key, value):
     """<option> uchun: GET parametri qiymatga teng bo‘lsa 'selected' qaytaradi."""
     return "selected" if str(context["request"].GET.get(key, "")) == str(value) else ""
+
+
+@register.filter
+def in_list(value, words):
+    """Aniq so‘z bo‘yicha tekshirish: {% if f.name|in_list:"a b c" %} (substring emas)."""
+    return str(value) in str(words).split()

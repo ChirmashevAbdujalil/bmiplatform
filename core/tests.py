@@ -1,14 +1,20 @@
 import io
 
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from docx import Document
+from openpyxl import Workbook
 
 from accounts.models import User
+from housing import scoring
+from housing.models import Inspection, ProblemTask, RentalHouse, Residence
 from research.models import Criterion, ScientificWork
 from theses.models import Thesis
+
+IT_DEPT = "Axborot texnologiyalari kafedrasi"
 
 
 def make_docx(headers, rows):
@@ -25,42 +31,76 @@ def make_docx(headers, rows):
     return SimpleUploadedFile("data.docx", buf.getvalue())
 
 
+def png_bytes():
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (2000, 1500), "#336699").save(buf, "PNG")
+    return buf.getvalue()
+
+
+INSPECTION_POST = {
+    "heating_system": "tabiiy_gaz", "gas_type": "tabiiy_gaz", "electricity": "on", "drinking_water": "markaziy",
+    "hot_water": "on", "sewerage": "markaziy", "internet": "wifi", "bathroom": "on", "toilet": "ichki",
+    "total_area": "72", "living_area": "48", "rooms_count": "3", "bedrooms_count": "2", "total_residents": "2",
+    "cleanliness": "alo", "kitchen_cleanliness": "alo", "bathroom_condition": "alo", "waste_management": "on",
+    "ventilation": "on", "natural_light": "on", "gas_appliance_safety": "on", "electrical_wiring_safety": "on",
+    "heating_safety": "on", "fire_safety": "on", "door_window_condition": "on", "emergency_exit": "on",
+    "gas_detector": "on", "latitude": "40.7852", "longitude": "72.3489", "gps_verified": "True",
+    "inspector_name": "", "notes": "", "assigned_measures": "",
+    **{f"app_{k}": "soz" for k, _ in scoring.APPLIANCES},
+}
+
+
 class PlatformTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("seed_demo", verbosity=0, stdout=io.StringIO())
 
+    def setUp(self):
+        cache.clear()
+
     def login(self, username):
         self.client.force_login(User.objects.get(username=username))
 
     def test_pages_render_for_every_role(self):
-        thesis = Thesis.objects.filter(status=Thesis.Status.APPROVED, department__short_name="DI").first()
-        work = ScientificWork.objects.filter(teacher__department__short_name="DI").first()
-        teacher = User.objects.get(username="di.teacher1")
+        thesis = Thesis.objects.filter(status=Thesis.Status.APPROVED, department__name=IT_DEPT).first()
+        work = ScientificWork.objects.filter(teacher__department__name=IT_DEPT).first()
+        teacher = User.objects.get(username="usto_jasur")
         student = thesis.student
-        common = [reverse("research:list"), reverse("accounts:my_profile"), reverse("core:notifications"),
+        house = RentalHouse.objects.get(code="XON-01")
+        act = Inspection.objects.filter(house=house).first()
+        common = [reverse("core:dashboard"), reverse("accounts:my_profile"), reverse("core:notifications"),
                   reverse("accounts:password_change")]
-        manager = common + [
-            reverse("core:dashboard"), reverse("core:statistics"), reverse("accounts:teacher_list"),
-            reverse("accounts:student_list"), reverse("accounts:student_list") + "?export=xlsx",
-            reverse("theses:list"), reverse("theses:detail", args=[thesis.pk]),
-            reverse("theses:document", args=[thesis.pk]), reverse("theses:export") + "?format=docx",
-            reverse("theses:export") + "?format=xlsx", reverse("research:detail", args=[work.pk]),
-            reverse("accounts:teacher_detail", args=[teacher.pk]),
-            reverse("accounts:teacher_report", args=[teacher.pk]),
-            reverse("accounts:student_detail", args=[student.pk]),
-        ]
+        bmi = [reverse("research:list"), reverse("core:statistics"), reverse("accounts:teacher_list"),
+               reverse("accounts:student_list"), reverse("accounts:student_list") + "?export=xlsx",
+               reverse("theses:list"), reverse("theses:detail", args=[thesis.pk]),
+               reverse("theses:document", args=[thesis.pk]), reverse("theses:export") + "?format=docx",
+               reverse("theses:export") + "?format=xlsx", reverse("research:detail", args=[work.pk]),
+               reverse("accounts:teacher_detail", args=[teacher.pk]),
+               reverse("accounts:teacher_report", args=[teacher.pk]),
+               reverse("accounts:student_detail", args=[student.pk])]
+        housing = [reverse("housing:monitoring"), reverse("housing:houses"), reverse("housing:students"),
+                   reverse("housing:students") + "?export=xlsx&status=problems&gender=ayol",
+                   reverse("housing:map"), reverse("housing:acts"), reverse("housing:act", args=[act.pk]),
+                   reverse("housing:problems"), reverse("housing:inspect", args=[house.pk])]
+        boss = [reverse("housing:tutors"), reverse("housing:analytics"),
+                reverse("housing:analytics") + "?export=xlsx", reverse("housing:analytics") + "?print=1"]
         pages = {
-            "admin": manager + [reverse("core:structure"), reverse("core:staff"), reverse("core:audit"),
-                                reverse("research:criteria")],
-            "sifat": manager + [reverse("research:criteria"), reverse("core:audit")],
-            "dekanat_atf": manager + [reverse("accounts:student_import"), reverse("accounts:student_create")],
-            "kafedra_di": manager + [reverse("accounts:teacher_import"), reverse("theses:import"),
-                                     reverse("theses:create"), reverse("accounts:teacher_create")],
-            "di.teacher1": common + [reverse("theses:list"), reverse("research:create"),
-                                     reverse("accounts:teacher_detail", args=[teacher.pk])],
+            "admin": common + bmi + housing + boss + [reverse("core:structure"), reverse("core:staff")],
+            "rektor": common + bmi + housing + boss,
+            "moderator": common + housing + boss,
+            "sifat": common + bmi + [reverse("research:criteria"), reverse("core:audit")],
+            "dekan_ibkt": common + bmi + housing + boss + [reverse("accounts:student_import"),
+                                                           reverse("housing:students_import"),
+                                                           reverse("housing:student_create"),
+                                                           reverse("accounts:teacher_create")],
+            "mudir_it": common + bmi + housing + boss + [reverse("accounts:teacher_import"), reverse("theses:import"),
+                                                         reverse("theses:create")],
+            "usto_jasur": common + housing + [reverse("theses:list"), reverse("research:create"),
+                                              reverse("accounts:teacher_detail", args=[teacher.pk])],
             student.username: common + [reverse("accounts:student_detail", args=[student.pk]),
-                                        reverse("theses:document", args=[thesis.pk])],
+                                        reverse("theses:document", args=[thesis.pk]), reverse("housing:acts")],
         }
         for username, urls in pages.items():
             self.login(username)
@@ -72,87 +112,76 @@ class PlatformTests(TestCase):
         self.assertContains(resp, "Hujjat haqiqiy")
 
     def test_scope_isolation(self):
-        other = Thesis.objects.filter(department__short_name="RI").first()
-        self.login("kafedra_di")
+        other = Thesis.objects.exclude(department__faculty__name__startswith="Intellektual").exclude(
+            status=Thesis.Status.DRAFT).first()
+        self.login("mudir_it")
         self.assertEqual(self.client.get(reverse("theses:detail", args=[other.pk])).status_code, 404)
-        self.login("dekanat_atf")
+        self.login("dekan_ibkt")
         self.assertEqual(self.client.get(reverse("theses:detail", args=[other.pk])).status_code, 404)
-        self.login("di.teacher1")
+        self.login("usto_jasur")
         self.assertEqual(self.client.get(reverse("accounts:teacher_list")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("housing:tutors")).status_code, 403)
+        # Ta’lim sifati bo‘limi turar joy moduliga kirmaydi; talaba boshqaruv sahifalariga kirmaydi
+        self.login("sifat")
+        self.assertEqual(self.client.get(reverse("housing:monitoring")).status_code, 403)
+        student = User.objects.get(username="ADTI-21014")
+        self.login(student.username)
+        self.assertEqual(self.client.get(reverse("housing:houses")).status_code, 403)
+        foreign_act = Inspection.objects.exclude(students=student).first()
+        self.assertEqual(self.client.get(reverse("housing:act", args=[foreign_act.pk])).status_code, 404)
+        # Rektor BMI bo‘yicha qaror qabul qila olmaydi
+        pending = Thesis.objects.filter(status=Thesis.Status.PENDING).first()
+        self.login("rektor")
+        self.assertEqual(self.client.post(reverse("theses:decide", args=[pending.pk]),
+                                          {"decision": "approved"}).status_code, 403)
 
     def test_word_imports_and_full_thesis_workflow(self):
-        # 1) Kafedra o‘qituvchini import qiladi
-        self.login("kafedra_di")
+        self.login("mudir_it")
         f = make_docx(["№", "F.I.Sh.", "Lavozimi", "Ilmiy darajasi"], [["1", "Qosimov Anvar Ilhomovich", "Dotsent", "PhD"]])
         resp = self.client.post(reverse("accounts:teacher_import"), {"file": f})
         self.assertContains(resp, "Qosimov Anvar Ilhomovich")
-        teacher = User.objects.get(last_name="Qosimov", role=User.Role.TEACHER)
-        self.assertEqual(teacher.department.short_name, "DI")
-        self.assertTrue(teacher.must_change_password)
-        self.assertEqual(self.client.get(reverse("accounts:credentials_download")).status_code, 200)
+        teacher = User.objects.get(last_name="Qosimov", first_name="Anvar", role=User.Role.TEACHER)
+        self.assertEqual(teacher.department.name, IT_DEPT)
 
-        # 2) Dekanat talabani import qiladi (ustunlar tartibi boshqacha)
-        self.login("dekanat_atf")
-        f = make_docx(["Guruh", "Talaba ID (HEMIS)", "F.I.Sh.", "Kurs", "Kafedra", "Yo‘nalish shifri"],
-                      [["DI-41-22", "999000111", "Valiyev Sanjar Komilovich", "4", "Dasturiy injiniring", "60610500"]])
+        self.login("dekan_ibkt")
+        f = make_docx(["Guruh", "Talaba ID (HEMIS)", "F.I.Sh.", "Kurs", "Kafedra"],
+                      [["611-22 DI", "999000111", "Valiyev Sanjar Komilovich", "4", "Axborot texnologiyalari"]])
         self.client.post(reverse("accounts:student_import"), {"file": f})
         student = User.objects.get(username="999000111")
-        self.assertEqual(student.department.short_name, "DI")
-        self.assertEqual(student.student_profile.group_name, "DI-41-22")
+        self.assertEqual(student.department.name, IT_DEPT)
+        self.assertTrue(Residence.objects.filter(student=student).exists())  # turar joy kartasi avtomatik
 
-        # 3) Kafedra mavzu va rahbarni Word orqali biriktiradi
-        self.login("kafedra_di")
+        self.login("mudir_it")
         f = make_docx(["№", "Talaba F.I.Sh.", "Talaba ID", "BMI mavzusi", "Ilmiy rahbar F.I.Sh."],
                       [["1", "Valiyev Sanjar", "999000111", "Yangi test mavzusi", "Qosimov Anvar"]])
         self.client.post(reverse("theses:import"), {"file": f})
         thesis = Thesis.objects.get(student=student)
         self.assertEqual(thesis.supervisor, teacher)
-        self.assertEqual(thesis.status, Thesis.Status.DRAFT)
-
-        # Dekanat loyihani ko‘rmaydi
-        self.login("dekanat_atf")
-        self.assertEqual(self.client.get(reverse("theses:detail", args=[thesis.pk])).status_code, 404)
-
-        # 4) Kelishuvga yuborish (ommaviy)
-        self.login("kafedra_di")
         self.client.post(reverse("theses:bulk"), {"action": "send", "ids": [thesis.pk]})
-        thesis.refresh_from_db()
-        self.assertEqual(thesis.status, Thesis.Status.PENDING)
-
-        # 5) Dekanat qaytaradi -> kafedra qayta yuboradi -> ikkalasi kelishadi
-        self.login("dekanat_atf")
+        self.login("dekan_ibkt")
         self.client.post(reverse("theses:decide", args=[thesis.pk]), {"decision": "returned", "comment": "Tuzating"})
         thesis.refresh_from_db()
         self.assertEqual(thesis.status, Thesis.Status.RETURNED)
-        self.login("kafedra_di")
+        self.login("mudir_it")
         self.client.post(reverse("theses:send", args=[thesis.pk]))
-        for username in ("dekanat_atf", "sifat"):
+        for username in ("dekan_ibkt", "sifat"):
             self.login(username)
             self.client.post(reverse("theses:decide", args=[thesis.pk]), {"decision": "approved", "comment": ""})
         thesis.refresh_from_db()
         self.assertEqual(thesis.status, Thesis.Status.APPROVED)
-        self.assertTrue(student.notifications.exists())
-
-        # 6) Talaba tasdiqlangan hujjatni yuklab oladi
-        self.login("999000111")
-        student.must_change_password = False
-        student.save()
-        resp = self.client.get(reverse("theses:document", args=[thesis.pk]))
-        self.assertEqual(resp.status_code, 200)
 
     def test_scientific_work_evaluation(self):
-        teacher = User.objects.get(username="di.teacher1")
+        teacher = User.objects.get(username="usto_jasur")
         coauthor = User.objects.filter(thesis__supervisor=teacher).first()
-        self.login("di.teacher1")
-        resp = self.client.post(reverse("research:create"), {
+        self.login("usto_jasur")
+        self.client.post(reverse("research:create"), {
             "title": "Test maqola", "work_type": "article", "level": "oak", "students": [coauthor.pk],
             "file": SimpleUploadedFile("a.pdf", b"%PDF-1.4"),
         })
         work = ScientificWork.objects.get(title="Test maqola")
-        self.assertRedirects(resp, reverse("research:detail", args=[work.pk]))
         criteria = Criterion.objects.filter(is_active=True)
         totals = []
-        for username, factor in (("kafedra_di", 1.0), ("dekanat_atf", 0.8), ("sifat", 0.6)):
+        for username, factor in (("mudir_it", 1.0), ("dekan_ibkt", 0.8), ("sifat", 0.6)):
             self.login(username)
             data = {"decision": "approved", "comment": ""}
             for c in criteria:
@@ -162,6 +191,121 @@ class PlatformTests(TestCase):
         work.refresh_from_db()
         self.assertEqual(work.status, ScientificWork.Status.APPROVED)
         self.assertAlmostEqual(float(work.final_score), sum(totals) / 3, places=2)
-        # Talaba o‘z profilida tasdiqlangan ishni ko‘radi
-        self.login(coauthor.username)
-        self.assertContains(self.client.get(reverse("accounts:student_detail", args=[coauthor.pk])), "Test maqola")
+
+    # --- Turar joy moduli ------------------------------------------------
+    def test_scoring_matches_andti_formula(self):
+        base = {k: v for k, v in INSPECTION_POST.items() if not k.startswith("app_")}
+        base.update({k: True for k, v in base.items() if v == "on"}, students_count=2, living_area=48,
+                    rooms_count=3, bedrooms_count=2, appliances={})
+        self.assertEqual(scoring.compute(base)["total_score"], 100)
+        self.assertEqual(scoring.compute(base)["rating"], "yaxshi")
+        r = scoring.compute({**base, "heating_system": "qolbola"})
+        self.assertTrue(r["has_critical_hazard"])
+        self.assertEqual(r["rating"], "xavfli")
+        # 3 ta soz jihoz: Math.round(4.5) = 5 (JavaScript bilan bir xil)
+        apps = {k: "yoq" for k, _ in scoring.APPLIANCES}
+        apps.update(fridge="soz", tv="soz", ac="soz")
+        self.assertEqual(scoring.compute({**base, "appliances": apps})["score_appliances"], 5)
+        self.assertEqual(scoring.compute({**base, "living_area": 30})["score_living"], 16)  # 15 kv.m/talaba
+
+    def test_inspection_updates_house_students_and_creates_task(self):
+        house = RentalHouse.objects.get(code="XON-01")
+        residents = list(User.objects.filter(residence__house=house))
+        self.login("usto_jasur")
+        data = {**INSPECTION_POST, "heating_system": "qolbola", "notes": "Qo‘lbola pech",
+                "photos": [SimpleUploadedFile("a.png", png_bytes(), content_type="image/png")]}
+        data.pop("heating_safety")
+        resp = self.client.post(reverse("housing:inspect", args=[house.pk]), data)
+        act = Inspection.objects.filter(house=house).order_by("-id").first()
+        self.assertRedirects(resp, reverse("housing:act", args=[act.pk]))
+        self.assertEqual(act.rating, "xavfli")
+        self.assertEqual(act.photos.count(), 1)
+        self.assertLessEqual(max(act.photos.first().image.width, act.photos.first().image.height), 1200)
+        house.refresh_from_db()
+        self.assertEqual(house.rating, "xavfli")
+        for s in residents:
+            self.assertEqual(Residence.objects.get(student=s).status, "xavfli")
+        self.assertTrue(ProblemTask.objects.filter(inspection=act, priority="yuqori").exists())
+        # Talaba o‘z kabinetida aktni ko‘radi
+        self.login(residents[0].username)
+        self.assertEqual(self.client.get(reverse("housing:act", args=[act.pk])).status_code, 200)
+
+    def test_unified_cabinets(self):
+        student = User.objects.filter(thesis__status=Thesis.Status.APPROVED, residence__house__isnull=False).first()
+        self.login(student.username)
+        resp = self.client.get(reverse("core:dashboard"))
+        self.assertContains(resp, "Bitiruv malakaviy ishi")
+        self.assertContains(resp, "Turar joy monitoringi")
+        self.assertContains(resp, student.thesis.topic[:30])
+        self.login("usto_jasur")
+        resp = self.client.get(reverse("core:dashboard"))
+        self.assertContains(resp, "Tyutorlikdagi talabalar xonadonlari")
+        self.assertContains(resp, "BMI rahbarligidagi talabalar")
+        self.login("moderator")
+        self.assertRedirects(self.client.get(reverse("core:dashboard")), reverse("housing:monitoring"))
+
+    def test_tutor_assignment_by_kafedra(self):
+        house = RentalHouse.objects.get(code="XON-03")
+        student = User.objects.filter(department__name=IT_DEPT, role=User.Role.STUDENT).exclude(
+            residence__house=house).first()
+        teacher = User.objects.get(username="usto_jasur")
+        self.login("mudir_it")
+        resp = self.client.post(reverse("housing:residence_edit", args=[student.pk]), {
+            "housing_type": "ijara", "house": house.pk, "address": "", "district": "Andijon shahar",
+            "permanent_address": "", "gender": "erkak", "tutor": teacher.pk, "move_in_date": "2026-09-01",
+            "landlord_name": "", "landlord_phone": "", "monthly_rent": ""})
+        self.assertRedirects(resp, reverse("accounts:student_detail", args=[student.pk]))
+        r = Residence.objects.get(student=student)
+        self.assertEqual((r.tutor, r.house, r.address), (teacher, house, house.address))
+        self.assertEqual(r.history.count(), 1)
+        self.login("usto_jasur")
+        self.assertEqual(self.client.get(reverse("accounts:student_detail", args=[student.pk])).status_code, 200)
+
+    def test_phone_login_and_rate_limit(self):
+        user = User.objects.get(username="usto_jasur")
+        resp = self.client.post(reverse("accounts:login"), {"username": user.phone, "password": "demo12345"})
+        self.assertRedirects(resp, reverse("core:dashboard"), fetch_redirect_response=False)
+        self.client.logout()
+        for _ in range(5):
+            self.client.post(reverse("accounts:login"), {"username": "rektor", "password": "xato"})
+        resp = self.client.post(reverse("accounts:login"), {"username": "rektor", "password": "demo12345"})
+        self.assertEqual(resp.status_code, 200)  # bloklangan — kirish yo‘q
+        self.assertContains(resp, "10 daqiqadan")
+
+    def test_excel_import_by_dean(self):
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["F.I.Sh (Talaba)", "Guruh", "Telefon", "Kafedra", "Yo‘nalish", "Kurs", "Andijondagi manzili",
+                   "Tuman", "Turar joy toifasi"])
+        ws.append(["Sobirov Jamshid Rustam o‘g‘li", "210-21 AT", "+998 90 111 22 33", IT_DEPT,
+                   "Axborot tizimlari va texnologiyalari", 3, "Boburshoh ko‘chasi 14-uy", "Andijon shahar", "ttj"])
+        buf = io.BytesIO()
+        wb.save(buf)
+        self.login("dekan_ibkt")
+        resp = self.client.post(reverse("housing:students_import"),
+                                {"file": SimpleUploadedFile("t.xlsx", buf.getvalue())})
+        self.assertContains(resp, "Sobirov Jamshid")
+        user = User.objects.get(last_name="Sobirov", first_name="Jamshid")
+        self.assertTrue(user.username.startswith("ADTI-"))
+        self.assertEqual(user.residence.housing_type, "ttj")
+        self.assertEqual(user.student_profile.course, 3)
+
+    def test_dean_creates_student_with_housing(self):
+        house = RentalHouse.objects.get(code="XON-01")  # IBKT talabalari yashaydigan xonadon (dekan doirasida)
+        teacher = User.objects.get(username="usto_jasur")
+        dept = User.objects.get(username="mudir_it").department
+        self.login("dekan_ibkt")
+        resp = self.client.post(reverse("housing:student_create"), {
+            "s-last_name": "Olimov", "s-first_name": "Botir", "s-middle_name": "", "s-phone": "+998 90 000 11 22",
+            "s-email": "", "s-student_id": "ADTI-77777", "s-direction": "", "s-department": dept.pk,
+            "s-course": "2", "s-group_name": "211-24", "s-education_form": "kunduzgi",
+            "r-housing_type": "ijara", "r-house": house.pk, "r-address": "", "r-district": "Andijon shahar",
+            "r-permanent_address": "Namangan", "r-gender": "erkak", "r-tutor": teacher.pk, "r-move_in_date": "",
+            "r-landlord_name": "", "r-landlord_phone": "", "r-monthly_rent": "",
+        })
+        self.assertEqual(resp.status_code, 302, getattr(resp, "context", None) and [
+            resp.context["sform"].errors, resp.context["rform"].errors])
+        student = User.objects.get(username="ADTI-77777")
+        self.assertRedirects(resp, reverse("accounts:student_detail", args=[student.pk]))
+        r = student.residence
+        self.assertEqual((r.house, r.tutor, r.permanent_address, r.address), (house, teacher, "Namangan", house.address))

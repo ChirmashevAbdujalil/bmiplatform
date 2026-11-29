@@ -27,10 +27,58 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
+MAX_ATTEMPTS = 5            # 5 ta xato urinish
+ATTEMPT_WINDOW = 5 * 60     # 5 daqiqalik oyna
+BLOCK_SECONDS = 10 * 60     # 10 daqiqa bloklash
+
+
+def _client_ip(request):
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    return forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR", "local")
+
+
 class LoginView(auth_views.LoginView):
+    """Kirish: login/telefon + parol; ketma-ket xato urinishlardan himoya (rate limit)."""
+
     template_name = "accounts/login.html"
     authentication_form = LoginForm
     redirect_authenticated_user = True
+
+    def _key(self):
+        login = (self.request.POST.get("username") or "").strip().lower()
+        return f"login-attempts:{_client_ip(self.request)}:{login}"
+
+    def post(self, request, *args, **kwargs):
+        from django.core.cache import cache
+
+        state = cache.get(self._key()) or {"count": 0}
+        if state.get("blocked"):
+            messages.error(request, "Xavfsizlik: parol ketma-ket bir necha bor noto‘g‘ri kiritildi. "
+                                    "Iltimos, 10 daqiqadan so‘ng qayta urinib ko‘ring.")
+            return self.render_to_response(self.get_context_data(form=self.get_form()))
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        from django.core.cache import cache
+
+        key = self._key()
+        state = cache.get(key) or {"count": 0}
+        state["count"] += 1
+        if state["count"] >= MAX_ATTEMPTS:
+            state["blocked"] = True
+            cache.set(key, state, BLOCK_SECONDS)
+            messages.error(self.request, f"{MAX_ATTEMPTS} marta xato kiritildi. Xavfsizlik yuzasidan 10 daqiqaga "
+                                         "bloklandingiz.")
+        else:
+            cache.set(key, state, ATTEMPT_WINDOW)
+            messages.warning(self.request, f"Qolgan urinishlar: {MAX_ATTEMPTS - state['count']} ta.")
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        from django.core.cache import cache
+
+        cache.delete(self._key())
+        return super().form_valid(form)
 
 
 @login_required
@@ -74,7 +122,7 @@ def edit_contacts(request):
 # ---------------------------------------------------------------------------
 # O‘qituvchilar
 # ---------------------------------------------------------------------------
-@role_required(User.Role.KAFEDRA, User.Role.DEKANAT, User.Role.SIFAT)
+@role_required(User.Role.KAFEDRA, User.Role.DEKANAT, User.Role.SIFAT, User.Role.RECTOR)
 def teacher_list(request):
     qs = scope_teachers(request.user)
     qs, active = apply_filters(qs, request.GET, TEACHER_LOOKUPS)
@@ -143,9 +191,9 @@ def teacher_report(request, pk):
                         content_type=DOCX)
 
 
-@role_required(User.Role.KAFEDRA)
+@role_required(User.Role.KAFEDRA, User.Role.DEKANAT)
 def teacher_form(request, pk=None):
-    if (resp := require_unit(request, "department")) is not None:
+    if (resp := require_unit(request, "faculty" if request.user.is_dekanat else "department")) is not None:
         return resp
     instance = _get_teacher(request, pk) if pk else User(role=User.Role.TEACHER)
     form = TeacherForm(request.POST or None, instance=instance, manager=request.user)
@@ -184,7 +232,7 @@ def teacher_import(request):
 # ---------------------------------------------------------------------------
 # Talabalar
 # ---------------------------------------------------------------------------
-@role_required(User.Role.KAFEDRA, User.Role.DEKANAT, User.Role.SIFAT)
+@role_required(User.Role.KAFEDRA, User.Role.DEKANAT, User.Role.SIFAT, User.Role.RECTOR)
 def student_list(request):
     qs = scope_students(request.user)
     qs, active = apply_filters(qs, request.GET, STUDENT_LOOKUPS)
@@ -266,7 +314,13 @@ def student_detail(request, pk):
         works = scope_works(viewer).filter(students=student) if not viewer.is_teacher else \
             ScientificWork.objects.filter(students=student, teacher=viewer)
     works = works.select_related("teacher").prefetch_related("students")
+    from housing.views import housing_summary_for_student
+
+    housing = housing_summary_for_student(student) if viewer.has_housing else None
     return render(request, "accounts/student_detail.html", {
+        "housing": housing,
+        "can_edit_residence": viewer.is_dekanat or viewer.is_kafedra or viewer.is_admin_role or (
+            viewer.is_teacher and housing and housing["residence"] and housing["residence"].tutor_id == viewer.pk),
         "student": student,
         "profile": getattr(student, "student_profile", None),
         "thesis": thesis,
@@ -373,7 +427,7 @@ def credentials_download(request):
 def reset_password(request, pk):
     target = get_object_or_404(User, pk=pk)
     allowed = request.user.is_admin_role or (
-        (request.user.is_kafedra and target.is_teacher and scope_teachers(request.user).filter(pk=pk).exists())
+        (target.is_teacher and scope_teachers(request.user).filter(pk=pk).exists())
         or (request.user.is_dekanat and target.is_student and scope_students(request.user).filter(pk=pk).exists())
     )
     if not allowed:
@@ -384,4 +438,22 @@ def reset_password(request, pk):
     target.save(update_fields=["password", "must_change_password"])
     audit(request.user, "Parol tiklandi", target.full_name)
     messages.success(request, f"{target.full_name} uchun yangi parol: {password}  (login: {target.username})")
+    return redirect(request.POST.get("next") or "core:dashboard")
+
+
+@require_POST
+@role_required(User.Role.KAFEDRA, User.Role.DEKANAT)
+def archive_user(request, pk):
+    """Talaba yoki o‘qituvchini ro‘yxatdan chiqarish (ma’lumotlar o‘chmaydi — hisob arxivlanadi)."""
+    target = get_object_or_404(User, pk=pk)
+    allowed = request.user.is_admin_role or (
+        (target.is_teacher and scope_teachers(request.user).filter(pk=pk).exists())
+        or (request.user.is_dekanat and target.is_student and scope_students(request.user).filter(pk=pk).exists())
+    )
+    if not allowed:
+        raise PermissionDenied
+    target.is_active = False
+    target.save(update_fields=["is_active"])
+    audit(request.user, "Foydalanuvchi ro‘yxatdan chiqarildi (arxiv)", target.full_name)
+    messages.info(request, f"{target.full_name} ro‘yxatdan chiqarildi. Kerak bo‘lsa administrator qayta tiklay oladi.")
     return redirect(request.POST.get("next") or "core:dashboard")

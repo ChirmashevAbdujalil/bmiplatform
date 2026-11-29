@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "accounts",
     "theses",
     "research",
+    "housing",
 ]
 
 MIDDLEWARE = [
@@ -74,6 +75,7 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = ["accounts.backends.LoginOrPhoneBackend"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
 ]
@@ -99,6 +101,18 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 MESSAGE_TAGS = {40: "danger"}
+
+# --- Xavfsizlik sarlavhalari (ANDTI RENT’dagi kabi) ------------------------
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_AGE = 7 * 24 * 60 * 60  # 7 kun
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 63072000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 # --- Platforma sozlamalari -------------------------------------------------
 UNIVERSITY_NAME = os.environ.get("BMI_UNIVERSITY_NAME", "Oliy ta’lim muassasasi")

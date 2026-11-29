@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load bmi %}
+{% block title %}O‘rganish aktlari{% endblock %}
+{% block page_title %}O‘rganish aktlari (dalolatnomalar){% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div class="small text-muted">{% if request.user.is_teacher %}Siz tomonidan rasmiylashtirilgan dalolatnomalar{% elif request.user.is_student %}Turar joyingiz bo‘yicha tuzilgan dalolatnomalar{% else %}Institut va fakultet bo‘yicha tuzilgan aktlar{% endif %}</div>
+  {% if request.user.is_teacher %}<a href="{% url 'housing:inspect_start' %}" class="btn btn-success"><i class="bi bi-plus-lg me-1"></i>Yangi o‘rganish</a>{% endif %}
+</div>
+<form class="filter-bar" method="get"><div class="row g-2 align-items-end">
+  <div class="col-md-6"><label class="form-label">Qidiruv</label><input name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Akt raqami, manzil, talaba yoki tyutor"></div>
+  <div class="col-6 col-md-3"><label class="form-label">Baho</label><select name="rating" class="form-select form-select-sm"><option value="">Barchasi</option><option value="yaxshi" {% sel "rating" "yaxshi" %}>Yaxshi</option><option value="qoniqarli" {% sel "rating" "qoniqarli" %}>Qoniqarli</option><option value="xavfli" {% sel "rating" "xavfli" %}>Xavfli</option></select></div>
+  <div class="col-auto"><button class="btn btn-primary btn-sm">Qidirish</button></div></div></form>
+<div class="row g-3">
+  {% for a in page %}<div class="col-md-6 col-xl-4">{% include "housing/_act_card.html" %}</div>
+  {% empty %}<div class="col-12"><div class="card"><div class="empty-state"><i class="bi bi-file-earmark"></i>Aktlar topilmadi</div></div></div>{% endfor %}
+</div>
+<div class="card mt-3">{% include "partials/pagination.html" %}</div>
+{% endblock %}

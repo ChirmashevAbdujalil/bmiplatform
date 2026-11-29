@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Xodimlar va tyutorlar{% endblock %}
+{% block page_title %}Xodimlar va tyutorlar faoliyati{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div class="small text-muted">{% if request.user.is_housing_global %}Barcha fakultet va kafedralar xodimlari{% elif request.user.is_dekanat %}Fakultet: <strong>{{ request.user.faculty }}</strong>{% else %}Kafedra: <strong>{{ request.user.department }}</strong>{% endif %}. O‘qituvchi hisobi BMI va turar joy modullari uchun umumiy.</div>
+  {% if request.user.is_dekanat or request.user.is_kafedra %}<a href="{% url 'accounts:teacher_create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Yangi o‘qituvchi / tyutor</a>{% endif %}
+</div>
+<form class="filter-bar" method="get"><div class="row g-2 align-items-end"><div class="col-md-6"><label class="form-label">Qidiruv</label><input name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="O‘qituvchi F.I.Sh., kafedrasi yoki logini..."></div><div class="col-auto"><button class="btn btn-primary btn-sm">Qidirish</button></div></div></form>
+<div class="row g-3">
+{% for t in tutors %}
+  <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+    <div class="d-flex gap-3 align-items-center mb-3">
+      <span class="avatar" style="width:46px;height:46px">{{ t.initials }}</span>
+      <div class="flex-grow-1"><a href="{% url 'accounts:teacher_detail' t.pk %}" class="fw-bold">{{ t.full_name }}</a>
+        <div class="small text-muted">{{ t.department.name|default:"—" }}</div>
+        {% if t.teacher_profile.specialty %}<div class="small text-success fw-600"><i class="bi bi-book"></i> {{ t.teacher_profile.specialty }}</div>{% endif %}</div>
+    </div>
+    <dl class="info-list small" style="grid-template-columns:52% 1fr">
+      <dt>Login</dt><dd><code>{{ t.username }}</code></dd>
+      <dt>Telefon</dt><dd>{{ t.phone|default:"—" }}</dd>
+      <dt>Biriktirilgan talabalar</dt><dd>{{ t.tutees_total }} nafar</dd>
+      <dt>Tuzilgan aktlar</dt><dd>{{ t.acts_count }} ta</dd>
+    </dl>
+    <div class="d-flex justify-content-between small mt-3 mb-1"><span class="text-muted">O‘rganish natijasi</span><strong class="text-success">{{ t.rate }}% ({{ t.tutees_inspected }}/{{ t.tutees_total }})</strong></div>
+    <div class="progress"><div class="progress-bar" style="width:{{ t.rate }}%;background:var(--success)"></div></div>
+    {% if t.tutees_red %}<div class="alert alert-danger small py-1 px-2 mt-3 mb-0">⚠️ {{ t.tutees_red }} ta xavfli xonadon aniqlangan!</div>{% endif %}
+    {% if request.user.is_dekanat or request.user.is_kafedra %}
+    <div class="d-flex gap-2 mt-3">
+      <a href="{% url 'housing:students' %}?tutor={{ t.pk }}" class="btn btn-sm btn-light">Talabalari</a>
+      <form method="post" action="{% url 'accounts:archive_user' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-light text-danger" data-confirm="{{ t.full_name }} o‘qituvchi hisobini ro‘yxatdan chiqarishni tasdiqlaysizmi?"><i class="bi bi-person-x"></i> Ro‘yxatdan chiqarish</button></form>
+    </div>{% endif %}
+  </div></div></div>
+{% empty %}<div class="col-12"><div class="card"><div class="empty-state"><i class="bi bi-person-video3"></i>Xodimlar topilmadi</div></div></div>{% endfor %}
+</div>
+{% endblock %}

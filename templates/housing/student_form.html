@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+<div class="row g-4">
+  <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-person-vcard"></i> Talaba ma’lumotlari</div>
+    <div class="card-body">{% include "partials/form_fields.html" with form=sform %}</div></div></div>
+  <div class="col-xl-6"><div class="card h-100"><div class="card-header"><i class="bi bi-house-heart"></i> Turar joy va tyutor</div>
+    <div class="card-body">{% include "partials/form_fields.html" with form=rform wide_fields="address permanent_address" %}</div></div></div>
+</div>
+<div class="alert alert-info small mt-3"><i class="bi bi-info-circle me-1"></i>Saqlangandan so‘ng talaba uchun login (Talaba ID) va vaqtinchalik parol ko‘rsatiladi. Talaba shu login bilan kirib, BMI, ilmiy ishlar va turar joy bo‘limlarini bitta kabinetda ko‘radi.</div>
+<button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Saqlash</button> <a href="{% url 'housing:students' %}" class="btn btn-light">Bekor qilish</a>
+</form>
+{% endblock %}

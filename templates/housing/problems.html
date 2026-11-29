@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load bmi %}
+{% block title %}Aniqlangan muammolar{% endblock %}
+{% block page_title %}Aniqlangan muammolar va topshiriqlar{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <div class="status-tabs mb-0">
+    <a href="{% qs status='' %}" class="{% if not request.GET.status %}active{% endif %}">Barchasi</a>
+    {% for v, l in statuses %}<a href="{% qs status=v %}" class="{% if request.GET.status == v %}active{% endif %}">{{ l }} <span class="count">{{ counts|get_item:v }}</span></a>{% endfor %}
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#problemModal"><i class="bi bi-plus-lg me-1"></i>Yangi muammo / topshiriq</button>
+</div>
+<form class="filter-bar" method="get">{% if request.GET.status %}<input type="hidden" name="status" value="{{ request.GET.status }}">{% endif %}<div class="row g-2 align-items-end">
+  <div class="col-md-6"><label class="form-label">Qidiruv</label><input name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Muammo, manzil yoki mas’ul shaxs"></div>
+  <div class="col-6 col-md-3"><label class="form-label">Ustuvorlik</label><select name="priority" class="form-select form-select-sm"><option value="">Barcha darajalar</option>{% for v, l in priorities %}<option value="{{ v }}" {% sel "priority" v %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-primary btn-sm">Filtrlash</button></div></div></form>
+<div class="card">
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Muammo</th><th>Xonadon</th><th>Mas’ul shaxs</th><th>Muddat</th><th>Ustuvorlik</th><th>Holati</th><th class="text-end">Amallar</th></tr></thead>
+    <tbody>
+    {% for p in problems %}
+      <tr>
+        <td><div class="fw-600">{{ p.title }}</div><div class="small text-muted">{{ p.description|truncatechars:110 }}</div>{% if p.inspection_id %}<a href="{% url 'housing:act' p.inspection_id %}" class="small">Akt asosida <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}{% if p.photo_proof %} · <a href="{{ p.photo_proof.url }}" target="_blank" class="small">Foto dalil</a>{% endif %}</td>
+        <td class="small"><span class="badge text-bg-light border font-monospace">{{ p.house.code }}</span> {{ p.house_address|truncatechars:40 }}<div class="text-muted">{{ p.student_name|truncatechars:50 }}</div></td>
+        <td class="small">{{ p.responsible_person }}</td>
+        <td class="small text-nowrap {% if p.deadline < today and p.status != 'hal_etilgan' %}text-danger fw-bold{% endif %}">{{ p.deadline|date:"d.m.Y" }}{% if p.deadline < today and p.status != 'hal_etilgan' %}<div>muddati o‘tgan</div>{% endif %}</td>
+        <td><span class="status status-{{ p.priority_color }}">{{ p.get_priority_display }}</span></td>
+        <td><span class="badge text-bg-{{ p.status_color }}">{% if p.status == 'hal_etilgan' %}✅ {% endif %}{{ p.get_status_display }}</span>{% if p.resolved_at %}<div class="small text-muted">{{ p.resolved_at|date:"d.m.Y" }}</div>{% endif %}</td>
+        <td class="text-end text-nowrap">
+          <form method="post" action="{% url 'housing:problem_status' p.pk %}" class="d-inline-flex gap-1">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            {% if p.status == 'yangi' %}<button name="status" value="korib_chiqilmoqda" class="btn btn-sm btn-light">Ko‘rib chiqish</button>{% endif %}
+            {% if p.status != 'bartaraf_etilmoqda' and p.status != 'hal_etilgan' %}<button name="status" value="bartaraf_etilmoqda" class="btn btn-sm btn-warning">Jarayonga olish</button>{% endif %}
+            {% if p.status != 'hal_etilgan' %}<button name="status" value="hal_etilgan" class="btn btn-sm btn-success">Hal etildi</button>{% endif %}
+          </form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="7"><div class="empty-state"><i class="bi bi-check2-circle"></i>Muammolar topilmadi</div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="modal fade" id="problemModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="modal-header" style="background:var(--navy-900);color:#fff"><h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Yangi muammo / topshiriq</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">{% include "partials/form_fields.html" with form=form wide_fields="house title" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Bekor qilish</button><button class="btn btn-primary">Saqlash</button></div>
+  </form>
+</div></div></div>
+{% endblock %}
+{% block scripts %}{% if open_modal %}<script>new bootstrap.Modal(document.getElementById("problemModal")).show();</script>{% endif %}{% endblock %}

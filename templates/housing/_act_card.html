@@ -1,0 +1,9 @@
+<a href="{% url 'housing:act' a.pk %}" class="d-block p-3 rounded-3 border h-100 text-reset bg-white act-card">
+  <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+    <span class="fw-bold small" style="color:var(--navy-800)">{{ a.act_number }}</span>
+    <span class="status status-{{ a.rating_color }}">{% if a.has_critical_hazard %}Xavfli{% else %}{{ a.get_rating_display }}{% endif %}</span>
+  </div>
+  <div class="small fw-600 text-truncate">{{ a.house_address }}</div>
+  <div class="small text-muted text-truncate">{{ a.student_names|default:"—" }}</div>
+  <div class="d-flex justify-content-between small text-muted mt-2 pt-2 border-top"><span>{{ a.visit_date|date:"d.m.Y" }} · {{ a.teacher_name }}</span><strong class="text-dark">{{ a.total_score }}/100</strong></div>
+</a>

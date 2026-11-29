@@ -1,0 +1,8 @@
+<table class="table table-hover">
+  <thead><tr><th>Fakultet nomi</th><th class="text-center">Jami talabalar</th><th class="text-center">Tekshirilgan</th><th>Qamrov foizi</th><th class="text-center">Shartnomali</th><th class="text-center">Xavfli xonadonlar</th></tr></thead>
+  <tbody>{% for r in faculty_rows %}
+    <tr><td class="fw-600 small">{{ r.name }}</td><td class="text-center">{{ r.total }}</td><td class="text-center text-success">{{ r.inspected }}</td>
+      <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="max-width:120px"><div class="progress-bar" style="width:{{ r.coverage }}%"></div></div><strong class="small">{{ r.coverage }}%</strong></div></td>
+      <td class="text-center">{{ r.contract }}</td><td class="text-center">{% if r.poor %}<span class="status status-danger">{{ r.poor }} ta</span>{% else %}0 ta{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Ma’lumot yo‘q</td></tr>{% endfor %}</tbody>
+</table>
