@@ -4,43 +4,19 @@
 {% block content %}
 {% with u=request.user %}
 <div class="portal-hero">
-  <div class="emblem"><i class="bi bi-mortarboard-fill"></i></div>
-  <div class="small-caps" style="color:var(--gold)">{{ UNIVERSITY_NAME }}</div>
   <h2>Assalomu alaykum, {{ u.first_name|default:u.username }}!</h2>
-  <div class="text-muted">{{ u.get_role_display }}{% if u.unit_name %} · {{ u.unit_name }}{% endif %} — ishlash uchun kerakli platformani tanlang</div>
+  <div class="text-muted small">{{ u.get_role_display }}{% if u.unit_name %} · {{ u.unit_name }}{% endif %} — kerakli bo‘limni tanlang</div>
 </div>
-
 <div class="portal-grid">
-  {% for t in tiles %}{% with m=t.module %}
-  <a href="{{ m.url }}" class="portal-tile">
-    <div class="head" style="background: {{ m.gradient }}">
-      <div class="ic"><i class="bi {{ m.icon }}"></i></div>
-      <h3>{{ m.short }}</h3>
-      <p>{{ m.title }}</p>
-    </div>
-    <div class="body">
-      <div class="small text-muted">{{ m.description }}</div>
-      {% if t.stats %}
-      <div class="portal-stats">
-        {% for s in t.stats %}<div class="portal-stat {{ s.tone }}"><div class="v">{{ s.value }}</div><div class="l">{{ s.label }}</div></div>{% endfor %}
-      </div>
-      {% endif %}
-      <div class="go"><span>Bo‘limga kirish</span><span class="arrow"><i class="bi bi-arrow-right"></i></span></div>
-    </div>
+  {% for m in tiles %}
+  <a href="{{ m.url }}" class="portal-tile" title="{{ m.description }}">
+    <span class="ic" style="background: {{ m.gradient }}"><i class="bi {{ m.icon }}"></i></span>
+    <span class="name">{{ m.short }}</span>
+    <span class="sub">{{ m.title }}</span>
   </a>
-  {% endwith %}{% empty %}
-  <div class="card"><div class="empty-state"><i class="bi bi-lock"></i>Sizga hali hech qaysi platforma ochilmagan. Administratorga murojaat qiling.</div></div>
+  {% empty %}
+  <div class="card"><div class="empty-state"><i class="bi bi-lock"></i>Sizga hali hech qaysi bo‘lim ochilmagan. Administratorga murojaat qiling.</div></div>
   {% endfor %}
-</div>
-
-<div class="row justify-content-center">
-  <div class="col-xl-8">
-    <div class="card">
-      <div class="card-header justify-content-between"><span><i class="bi bi-bell"></i> So‘nggi bildirishnomalar</span><a href="{% url 'core:notifications' %}" class="small">Barchasi</a></div>
-      {% for n in recent_notifications %}{% include "partials/notification_item.html" %}
-      {% empty %}<div class="empty-state py-3"><i class="bi bi-bell-slash"></i>Yangi bildirishnomalar yo‘q</div>{% endfor %}
-    </div>
-  </div>
 </div>
 {% endwith %}
 {% endblock %}

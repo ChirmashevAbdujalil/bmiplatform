@@ -1,13 +1,13 @@
 """ANDTI PLATFORM modullari (platformalar) reyestri.
 
 Har bir platforma bitta ``Module`` klassi sifatida e’lon qilinadi: nomi, ikonkasi, kimga ochiqligi,
-chap menyusi va portal sahifasidagi qisqa ko‘rsatkichlari. Yangi platforma qo‘shish uchun:
+va chap menyusi. Yangi platforma qo‘shish uchun:
 
     1. Django ilovasini yarating (masalan ``library``) va URL’larini ulang;
     2. shu faylda ``Module`` dan meros olgan klass yozing;
     3. uni ``MODULES`` ro‘yxatiga qo‘shing.
 
-Portal (bosh sahifa), yon menyu va modul almashtirgich avtomatik yangilanadi.
+Portal (bosh sahifadagi ixcham tugmalar), yon menyu va almashtirgich avtomatik yangilanadi.
 """
 from dataclasses import dataclass, field
 
@@ -39,13 +39,6 @@ class MenuSection:
     items: list = field(default_factory=list)
 
 
-@dataclass
-class Stat:
-    label: str
-    value: object
-    tone: str = "navy"  # navy / green / amber / red / gold
-
-
 class Module:
     key = ""
     title = ""
@@ -65,9 +58,6 @@ class Module:
         return namespace in self.namespaces or current in self.view_names
 
     def menu(self, user, badges):
-        return []
-
-    def stats(self, user):
         return []
 
     @property
@@ -141,45 +131,6 @@ class BmiModule(Module):
         sections.append(r)
         return sections
 
-    def stats(self, user):
-        from research.models import ScientificWork
-        from research.services import evaluator_role
-        from theses.models import Thesis
-
-        from .permissions import scope_theses, scope_works
-
-        if user.is_student:
-            thesis = Thesis.objects.filter(student=user).exclude(status=Thesis.Status.DRAFT).first()
-            score = sum((w.final_score or 0) for w in scope_works(user))
-            return [Stat("Bitiruv ishi", thesis.get_status_display() if thesis else "Biriktirilmagan",
-                         "green" if thesis and thesis.status == "approved" else "navy"),
-                    Stat("Ilmiy ball", f"{score:.1f}", "gold")]
-        if user.is_teacher:
-            works = ScientificWork.objects.filter(teacher=user, status=ScientificWork.Status.APPROVED)
-            pending = ScientificWork.objects.filter(teacher=user, status=ScientificWork.Status.PENDING).count()
-            return [Stat("BMI talabalari", Thesis.objects.filter(supervisor=user).count()),
-                    Stat("Tasdiqlangan ishlar", works.count(), "green"),
-                    Stat("Ilmiy ball", f"{sum((w.final_score or 0) for w in works):.1f}", "gold"),
-                    Stat("Baholashda", pending, "amber")]
-        theses = scope_theses(user)
-        out = [Stat("Tasdiqlangan mavzular", theses.filter(status=Thesis.Status.APPROVED).count(), "green")]
-        if user.is_dekanat:
-            out.append(Stat("Qarorimni kutmoqda", theses.filter(status="pending", dekanat_decision="").count(),
-                            "amber"))
-        elif user.is_sifat or user.is_admin_role:
-            out.append(Stat("Qarorimni kutmoqda", theses.filter(status="pending", sifat_decision="").count(),
-                            "amber"))
-        else:
-            out.append(Stat("Kelishuvda", theses.filter(status=Thesis.Status.PENDING).count(), "amber"))
-        role = evaluator_role(user)
-        if role:
-            out.append(Stat("Bahoyimni kutmoqda", scope_works(user).filter(status="pending").exclude(
-                evaluations__role=role).count(), "gold"))
-        else:
-            out.append(Stat("Tasdiqlangan ilmiy ishlar", scope_works(user).filter(status="approved").count(),
-                            "gold"))
-        return out
-
 
 # ---------------------------------------------------------------------------
 # 2. Ijara — talabalar turar joyi monitoringi (ANDTI RENT)
@@ -234,11 +185,6 @@ class HousingModule(Module):
                 b.items.append(MenuItem("Excel import", "bi-file-earmark-excel", "housing:students_import"))
             sections.append(b)
         return sections
-
-    def stats(self, user):
-        from .stats_housing import housing_stats
-
-        return housing_stats(user)
 
 
 MODULES = [BmiModule(), HousingModule()]

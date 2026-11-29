@@ -2,8 +2,8 @@
 
 **Andijon davlat texnika instituti platformalarining yagona markazi** — Python / Django.
 
-Kirgandan keyin foydalanuvchi **bosh sahifaga (portal)** tushadi: markazda rolga ochiq platformalar tugma
-sifatida chiqadi — **BMI bo‘limi** va **Ijara bo‘limi**. Platforma ichida chap menyu va bosh sahifa faqat
+Kirgandan keyin foydalanuvchi **bosh sahifaga (portal)** tushadi: markazda rolga ochiq platformalar ixcham
+ikonka-tugmalar sifatida chiqadi (ilovalar menyusi kabi) — **BMI bo‘limi** va **Ijara bo‘limi**. Platforma ichida chap menyu va bosh sahifa faqat
 o‘sha platformaga tegishli bo‘ladi. Yuqori chapdagi almashtirgich orqali platformalar o‘rtasida bir bosishda
 o‘tiladi. Hozirgi platformalar:
 
@@ -21,8 +21,7 @@ hujjati va ballarini, Ijara bo‘limida turar joyi, tyutori va aktlarini ko‘ra
 ### Yangi platforma qo‘shish
 
 Platformalar `core/modules.py` dagi reyestrda e’lon qilinadi. Har bir platforma — `Module` klassi: nomi,
-ikonkasi, rangi, kimga ochiqligi (`allowed`), chap menyusi (`menu`) va portal kartasidagi ko‘rsatkichlari
-(`stats`). Yangi platforma uchun Django ilovasini yarating, URL’larini ulang, `Module` klassini yozib
+ikonkasi, rangi, kimga ochiqligi (`allowed`) va chap menyusi (`menu`). Yangi platforma uchun Django ilovasini yarating, URL’larini ulang, `Module` klassini yozib
 `MODULES` ro‘yxatiga qo‘shing — portal, menyu va almashtirgich avtomatik yangilanadi.
 
 ## Ishga tushirish

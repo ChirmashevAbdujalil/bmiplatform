@@ -270,28 +270,17 @@ a { text-decoration: none; }
 .module-switch .ms-item.active i { color: var(--gold); }
 .sidebar .nav-link .badge.badge-red, .badge-red { background: var(--danger) !important; color: #fff !important; }
 
-/* ---------- Portal (platformalar) ---------- */
-.portal-hero { text-align: center; padding: 1.5rem 1rem 1rem; }
-.portal-hero .emblem { width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 1rem; display: grid; place-items: center; font-size: 2rem;
-  background: linear-gradient(135deg, var(--gold), #a8822e); color: var(--navy-900); box-shadow: 0 10px 30px rgba(200,162,74,.35); }
-.portal-hero h2 { font-weight: 800; color: var(--navy-800); font-size: 1.7rem; margin-bottom: .25rem; }
-.portal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 420px)); gap: 1.5rem; justify-content: center; margin: 1.5rem auto 2rem; max-width: 1100px; }
-.portal-tile { position: relative; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: #fff; border: 1px solid var(--border);
-  box-shadow: 0 6px 24px rgba(16,35,64,.08); color: var(--text); transition: transform .18s ease, box-shadow .18s ease; min-height: 330px; }
-.portal-tile:hover { transform: translateY(-4px); box-shadow: 0 18px 44px rgba(16,35,64,.16); color: var(--text); }
-.portal-tile .head { padding: 1.6rem 1.6rem 1.3rem; color: #fff; position: relative; overflow: hidden; }
-.portal-tile .head::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; border: 22px solid rgba(255,255,255,.08); }
-.portal-tile .head .ic { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; font-size: 1.7rem; background: rgba(255,255,255,.14);
-  border: 1px solid rgba(255,255,255,.22); margin-bottom: .9rem; }
-.portal-tile .head h3 { font-size: 1.3rem; font-weight: 800; margin: 0; }
-.portal-tile .head p { margin: .35rem 0 0; color: rgba(255,255,255,.78); font-size: .84rem; }
-.portal-tile .body { padding: 1.1rem 1.6rem 1.4rem; display: flex; flex-direction: column; gap: .9rem; flex: 1; }
-.portal-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; }
-.portal-stat { border-radius: 12px; padding: .6rem .75rem; background: #f6f8fb; }
-.portal-stat .v { font-weight: 800; font-size: 1.15rem; color: var(--navy-800); line-height: 1.2; }
-.portal-stat .l { font-size: .72rem; color: var(--muted); }
-.portal-stat.green .v { color: var(--success); } .portal-stat.red .v { color: var(--danger); }
-.portal-stat.amber .v { color: var(--warning); } .portal-stat.gold .v { color: #94741f; }
-.portal-tile .go { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--navy-800); }
-.portal-tile .go .arrow { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); transition: transform .18s; }
-.portal-tile:hover .go .arrow { transform: translateX(4px); background: var(--gold); color: var(--navy-900); }
+/* ---------- Portal (platformalar) — ixcham ilovalar menyusi ---------- */
+.portal-hero { text-align: center; padding: 2.5rem 1rem 1.25rem; }
+.portal-hero h2 { font-weight: 800; color: var(--navy-800); font-size: 1.45rem; margin-bottom: .2rem; }
+.portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem;
+  max-width: 860px; margin: 1rem auto 2rem; }
+.portal-tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem;
+  padding: 1.15rem .75rem 1rem; background: #fff; border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow); color: var(--text); transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
+.portal-tile:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(16,35,64,.14); border-color: #c9d5e6; color: var(--text); }
+.portal-tile .ic { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 1.45rem;
+  color: #fff; margin-bottom: .25rem; box-shadow: 0 6px 14px rgba(16,35,64,.18); }
+.portal-tile .name { font-weight: 700; font-size: .92rem; color: var(--navy-800); }
+.portal-tile .sub { font-size: .72rem; color: var(--muted); line-height: 1.25; }
+@media (max-width: 575.98px) { .portal-grid { grid-template-columns: repeat(2, 1fr); } }

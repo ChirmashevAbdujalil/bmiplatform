@@ -29,18 +29,7 @@ def dashboard(request):
     """ANDTI PLATFORM bosh sahifasi: foydalanuvchiga ochiq platformalar (BMI, Ijara, ...) tugmalari."""
     from .modules import available_modules
 
-    user = request.user
-    tiles = []
-    for module in available_modules(user):
-        try:
-            stats = module.stats(user)
-        except Exception:  # noqa: BLE001 — bitta modul xatosi portalni to‘xtatmasin
-            stats = []
-        tiles.append({"module": module, "stats": stats})
-    return render(request, "core/portal.html", {
-        "tiles": tiles,
-        "recent_notifications": user.notifications.all()[:5],
-    })
+    return render(request, "core/portal.html", {"tiles": available_modules(request.user)})
 
 
 @login_required

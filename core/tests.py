@@ -240,10 +240,11 @@ class PlatformTests(TestCase):
             resp = self.client.get(reverse("core:dashboard"))
             self.assertContains(resp, "portal-tile")
             for title in ("BMI bo‘limi", "Ijara bo‘limi"):
+                tile = f'<span class="name">{title}</span>'
                 if title in tiles:
-                    self.assertContains(resp, f"<h3>{title}</h3>", html=False)
+                    self.assertContains(resp, tile, html=False)
                 else:
-                    self.assertNotContains(resp, f"<h3>{title}</h3>", html=False)
+                    self.assertNotContains(resp, tile, html=False)
         # Login’dan keyin portalga yo‘naltiriladi
         self.client.logout()
         resp = self.client.post(reverse("accounts:login"), {"username": "usto_jasur", "password": "demo12345"})
