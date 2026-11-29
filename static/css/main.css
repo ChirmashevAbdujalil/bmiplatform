@@ -273,8 +273,8 @@ a { text-decoration: none; }
 /* ---------- Portal (platformalar) — ixcham ilovalar menyusi ---------- */
 .portal-hero { text-align: center; padding: 2.5rem 1rem 1.25rem; }
 .portal-hero h2 { font-weight: 800; color: var(--navy-800); font-size: 1.45rem; margin-bottom: .2rem; }
-.portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem;
-  max-width: 860px; margin: 1rem auto 2rem; }
+.portal-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; max-width: 900px; margin: 1rem auto 2rem; }
+.portal-grid > .portal-tile { width: 160px; }
 .portal-tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem;
   padding: 1.15rem .75rem 1rem; background: #fff; border: 1px solid var(--border); border-radius: 16px;
   box-shadow: var(--shadow); color: var(--text); transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
@@ -283,4 +283,10 @@ a { text-decoration: none; }
   color: #fff; margin-bottom: .25rem; box-shadow: 0 6px 14px rgba(16,35,64,.18); }
 .portal-tile .name { font-weight: 700; font-size: .92rem; color: var(--navy-800); }
 .portal-tile .sub { font-size: .72rem; color: var(--muted); line-height: 1.25; }
-@media (max-width: 575.98px) { .portal-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 575.98px) { .portal-grid > .portal-tile { width: calc(50% - .5rem); } }
+
+/* Bosh sahifa (portal) — chap panelsiz */
+.main.no-sidebar { margin-left: 0; }
+.main.no-sidebar .topbar { padding-left: 1.75rem; }
+.topbar-brand { display: flex; align-items: center; gap: .7rem; color: inherit; }
+.topbar-brand .brand-emblem { width: 40px; height: 40px; font-size: 1.15rem; }

@@ -1,6 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Platformalar{% endblock %}
-{% block page_title %}Bosh sahifa{% endblock %}
+{% block page_title %}{% endblock %}
+{% block crumb %}{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block main_class %}no-sidebar{% endblock %}
+{% block topbar_brand %}
+<a href="{% url 'core:dashboard' %}" class="topbar-brand">
+  <span class="brand-emblem"><i class="bi bi-mortarboard-fill"></i></span>
+  <span><span class="d-block fw-bold" style="color:var(--navy-800);letter-spacing:.02em">{{ PLATFORM_NAME }}</span>
+    <span class="d-block small text-muted">{{ UNIVERSITY_NAME }}</span></span>
+</a>
+{% endblock %}
 {% block content %}
 {% with u=request.user %}
 <div class="portal-hero">

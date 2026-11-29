@@ -13,7 +13,7 @@
 <body>
 {% block body %}
 {% with ns=request.resolver_match.namespace un=request.resolver_match.url_name u=request.user %}
-<aside class="sidebar" id="sidebar">
+{% block sidebar %}<aside class="sidebar" id="sidebar">
   <a href="{% url 'core:dashboard' %}" class="brand">
     <span class="brand-emblem"><i class="bi bi-mortarboard-fill"></i></span>
     <span>
@@ -58,11 +58,11 @@
     {% endif %}
   </nav>
   <div class="sidebar-footer">{{ UNIVERSITY_NAME }}<br>© {% now "Y" %} · {{ PLATFORM_NAME }}</div>
-</aside>
+</aside>{% endblock %}
 
-<div class="main">
+<div class="main {% block main_class %}{% endblock %}">
   <header class="topbar">
-    <button class="icon-btn d-lg-none" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menyu"><i class="bi bi-list"></i></button>
+    {% block topbar_brand %}<button class="icon-btn d-lg-none" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menyu"><i class="bi bi-list"></i></button>{% endblock %}
     <div class="me-auto">
       <div class="crumb">{% block crumb %}{% if current_module %}<a href="{{ current_module.url }}" class="text-reset"><i class="bi {{ current_module.icon }} me-1" style="color:{{ current_module.accent }}"></i>{{ current_module.short }}</a> · {% endif %}{{ u.get_role_display }}{% if u.unit_name %} · {{ u.unit_name }}{% endif %}{% endblock %}</div>
       <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
