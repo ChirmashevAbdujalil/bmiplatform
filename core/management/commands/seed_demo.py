@@ -255,27 +255,37 @@ class Command(BaseCommand):
             thesis_services.decide(thesis, dekanat, Decision.APPROVED, "")
             thesis_services.decide(thesis, sifat, Decision.APPROVED, "")
 
-        # 7. Ilmiy ishlar va markazlashgan baholash
+        # 7. Ilmiy ishlar: talaba yuklaydi → ilmiy rahbar tasdiqlaydi → 3 tomon baholaydi
         criteria = list(Criterion.objects.filter(is_active=True))
         now = timezone.now()
+        n = 0
         for dept_name, tlist in teachers.items():
             dept = departments[dept_name]
             for teacher in tlist:
-                coauthors = list(User.objects.filter(thesis__supervisor=teacher)) or \
+                authors = list(User.objects.filter(thesis__supervisor=teacher)) or \
                     list(User.objects.filter(residence__tutor=teacher)[:2])
+                if not authors:
+                    continue
                 for k in range(random.randint(2, 3)):
+                    n += 1
                     title, wtype, level, pub = random.choice(WORKS)
+                    student = authors[k % len(authors)]
+                    submitted = now - timedelta(days=random.randint(5, 300))
                     work = ScientificWork(
-                        teacher=teacher, title=title, work_type=wtype, level=level, publication=pub,
-                        publication_date=date.today() - timedelta(days=random.randint(10, 300)),
+                        teacher=teacher, submitted_by=student, title=title, work_type=wtype, level=level,
+                        publication=pub, publication_date=date.today() - timedelta(days=random.randint(10, 300)),
                         annotation="Ishda mavzuning dolzarbligi asoslab berilgan va amaliy tavsiyalar ishlab chiqilgan.")
-                    work.file.save(f"demo_{teacher.username}_{k}.pdf", ContentFile(b"%PDF-1.4\n% demo\n"), save=False)
+                    work.file.save(f"demo_{student.username}_{k}.pdf", ContentFile(b"%PDF-1.4\n% demo\n"), save=False)
                     work.save()
-                    ScientificWork.objects.filter(pk=work.pk).update(
-                        submitted_at=now - timedelta(days=random.randint(5, 300)))
-                    if coauthors:
-                        work.students.set(random.sample(coauthors, min(len(coauthors), 2)))
-                    if k == 0 and random.random() < 0.5:
+                    ScientificWork.objects.filter(pk=work.pk).update(submitted_at=submitted)
+                    work.students.add(student)
+                    stage = n % 5
+                    if stage == 0:
+                        continue  # ilmiy rahbar tasdig‘ida
+                    work.status = ScientificWork.Status.PENDING
+                    work.teacher_confirmed_at = submitted + timedelta(days=1)
+                    work.save(update_fields=["status", "teacher_confirmed_at"])
+                    if stage == 1:
                         continue  # baholashda
                     base = {"scopus": .9, "international": .8, "oak": .75, "republic": .65, "local": .55}[level]
                     for role, user in (("kafedra", heads[dept_name]), ("dekanat", deans[dept.faculty.name]),
@@ -289,6 +299,21 @@ class Command(BaseCommand):
                         ev.total = total
                         ev.save()
                     work.recompute()
+
+        # Demo: usto_jasur ning tasdig‘ini kutayotgan talaba tezisi
+        jasur, gulnoza = User.objects.filter(username="usto_jasur").first(), User.objects.filter(
+            username="ADTI-25002").first()
+        if jasur and gulnoza:
+            work = ScientificWork(teacher=jasur, submitted_by=gulnoza, work_type="thesis", level="republic",
+                                  title="Talabalar turar joyini GPS orqali monitoring qilishning dasturiy yechimi",
+                                  publication="Respublika ilmiy-amaliy konferensiyasi to‘plami",
+                                  publication_date=date.today() - timedelta(days=12))
+            work.file.save("demo_tezis.pdf", ContentFile(b"%PDF-1.4\n% demo\n"), save=False)
+            work.save()
+            work.students.add(gulnoza)
+            from research import services as research_services
+
+            research_services.log(work, gulnoza, "Talaba yukladi va tasdiqqa yubordi")
 
         Notification.objects.filter(user__role=User.Role.STUDENT).update(is_read=True)
         AuditLog.objects.create(user=admin, action="Demo ma’lumotlar yaratildi")

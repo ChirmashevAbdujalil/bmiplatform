@@ -63,8 +63,8 @@
       <div class="card-header justify-content-between"><span><i class="bi bi-journal-richtext"></i> So‘nggi ilmiy ishlar</span><a href="{% url 'research:list' %}" class="small">Barchasi</a></div>
       <div class="table-responsive"><table class="table table-hover">
         <tbody>{% for w in recent_works %}
-          <tr><td><a href="{% url 'research:detail' w.pk %}" class="fw-600">{{ w.title|truncatechars:70 }}</a><div class="small text-muted">{{ w.teacher.short_name }} · {{ w.get_work_type_display }}</div></td>
-            <td><span class="status status-{{ w.status }}">{{ w.get_status_display }}</span></td>
+          <tr><td><a href="{% url 'research:detail' w.pk %}" class="fw-600">{{ w.title|truncatechars:70 }}</a><div class="small text-muted">{% if w.submitted_by %}{{ w.submitted_by.short_name }} · {% endif %}{{ w.teacher.short_name }} · {{ w.get_work_type_display }}</div></td>
+            <td><span class="status status-{{ w.status_color }}">{{ w.get_status_display }}</span></td>
             <td class="text-end fw-bold">{% if w.final_score is not None %}{{ w.final_score }}{% else %}—{% endif %}</td></tr>
         {% empty %}<tr><td><div class="empty-state py-3"><i class="bi bi-journal"></i>Ilmiy ishlar hali yuklanmagan</div></td></tr>{% endfor %}</tbody>
       </table></div>

@@ -11,7 +11,7 @@
       <h2>{{ u.full_name }}</h2>
       <div class="meta mt-1">{{ u.department.name|default:"" }}{% if u.teacher_profile.position %} · {{ u.teacher_profile.position }}{% endif %}</div>
       <div class="d-flex gap-2 mt-3 flex-wrap">
-        <a href="{% url 'research:create' %}" class="btn btn-gold btn-sm"><i class="bi bi-cloud-arrow-up me-1"></i>Ilmiy ish yuklash</a>
+        <a href="{% url 'research:list' %}?mine=1" class="btn btn-gold btn-sm"><i class="bi bi-inbox me-1"></i>Tasdig‘imni kutayotgan ishlar ({{ works_waiting|length }})</a>
         <a href="{% url 'accounts:teacher_detail' u.pk %}" class="btn btn-light btn-sm"><i class="bi bi-person-badge me-1"></i>Ilmiy profil va hisobot</a>
       </div>
     </div>
@@ -23,12 +23,18 @@
   <div class="col-6 col-xl-3"><a href="{% url 'theses:list' %}" class="text-reset"><div class="stat-card tone-navy"><div class="stat-icon"><i class="bi bi-people"></i></div><div class="stat-value">{{ theses|length }}</div><div class="stat-label">Ilmiy rahbarligimdagi talabalar</div></div></a></div>
   <div class="col-6 col-xl-3"><a href="{% url 'theses:list' %}?status=approved" class="text-reset"><div class="stat-card tone-green"><div class="stat-icon"><i class="bi bi-patch-check"></i></div><div class="stat-value">{{ thesis_counts|get_item:'approved'|default:0 }}</div><div class="stat-label">Tasdiqlangan BMI mavzulari</div></div></a></div>
   <div class="col-6 col-xl-3"><a href="{% url 'research:list' %}?status=approved" class="text-reset"><div class="stat-card tone-gold"><div class="stat-icon"><i class="bi bi-award"></i></div><div class="stat-value">{{ works_approved }}</div><div class="stat-label">Tasdiqlangan ilmiy ishlar{% if rank %} · kafedra reytingi {{ rank }}/{{ rank_total }}{% endif %}</div></div></a></div>
-  <div class="col-6 col-xl-3"><a href="{% url 'research:list' %}?status=pending" class="text-reset"><div class="stat-card tone-amber"><div class="stat-icon"><i class="bi bi-hourglass-split"></i></div><div class="stat-value">{{ works_pending }}</div><div class="stat-label">Baholash jarayonida</div></div></a></div>
+  <div class="col-6 col-xl-3"><a href="{% url 'research:list' %}?mine=1" class="text-reset"><div class="stat-card tone-amber"><div class="stat-icon"><i class="bi bi-inbox"></i></div><div class="stat-value">{{ works_waiting|length }}</div><div class="stat-label">Tasdig‘imni kutmoqda · {{ works_pending }} baholashda</div></div></a></div>
 </div>
 
-{% if works_returned %}
-<div class="alert alert-danger d-flex gap-2 align-items-start"><i class="bi bi-arrow-counterclockwise mt-1"></i><div class="flex-grow-1"><strong>Qayta ishlashga qaytarilgan ilmiy ishlar:</strong>
-  {% for w in works_returned %}<a href="{% url 'research:edit' w.pk %}" class="d-block">{{ w.title|truncatechars:90 }}</a>{% endfor %}</div></div>
+{% if works_waiting %}
+<div class="card mb-4" style="border-color:#bcd3f2">
+  <div class="card-header"><i class="bi bi-inbox"></i> Talabalar yuklagan, tasdig‘ingizni kutayotgan ilmiy ishlar</div>
+  <div class="list-group list-group-flush">
+    {% for w in works_waiting %}<a href="{% url 'research:detail' w.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
+      <span><span class="fw-600 small d-block">{{ w.title|truncatechars:90 }}</span><span class="small text-muted">{{ w.submitted_by.full_name|default:"—" }} · {{ w.get_work_type_display }} · {{ w.submitted_at|date:"d.m.Y" }}</span></span>
+      <span class="btn btn-sm btn-success">Ko‘rib chiqish</span></a>{% endfor %}
+  </div>
+</div>
 {% endif %}
 
 <div class="row g-4">
@@ -47,12 +53,12 @@
   </div>
   <div class="col-xl-5">
     <div class="card">
-      <div class="card-header justify-content-between"><span><i class="bi bi-journal-richtext"></i> So‘nggi ilmiy ishlarim</span><a href="{% url 'research:list' %}" class="small">Barchasi</a></div>
+      <div class="card-header justify-content-between"><span><i class="bi bi-journal-richtext"></i> Talabalarim bilan ilmiy ishlar</span><a href="{% url 'research:list' %}" class="small">Barchasi</a></div>
       <div class="list-group list-group-flush">
         {% for w in works %}<a href="{% url 'research:detail' w.pk %}" class="list-group-item list-group-item-action">
-          <div class="d-flex justify-content-between gap-2"><span class="fw-600 small">{{ w.title|truncatechars:60 }}</span><span class="status status-{{ w.status }}">{% if w.final_score is not None %}{{ w.final_score }}{% else %}{{ w.get_status_display }}{% endif %}</span></div>
-          <div class="small text-muted">{{ w.get_work_type_display }} · {% for s in w.students.all %}{{ s.short_name }}{% if not forloop.last %}, {% endif %}{% empty %}talabasiz{% endfor %}</div></a>
-        {% empty %}<div class="empty-state py-3">Ilmiy ishlar yuklanmagan</div>{% endfor %}
+          <div class="d-flex justify-content-between gap-2"><span class="fw-600 small">{{ w.title|truncatechars:60 }}</span><span class="status status-{{ w.status_color }}">{% if w.final_score is not None %}{{ w.final_score }}{% else %}{{ w.get_status_display }}{% endif %}</span></div>
+          <div class="small text-muted">{{ w.get_work_type_display }} · {% for s in w.students.all %}{{ s.short_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div></a>
+        {% empty %}<div class="empty-state py-3">Talabalaringiz hali ilmiy ish yuklamagan</div>{% endfor %}
       </div>
     </div>
   </div>

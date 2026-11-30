@@ -97,9 +97,9 @@ class PlatformTests(TestCase):
                                                            reverse("accounts:teacher_create")],
             "mudir_it": common + bmi + housing + boss + [reverse("accounts:teacher_import"), reverse("theses:import"),
                                                          reverse("theses:create")],
-            "usto_jasur": common + housing + [reverse("core:bmi"), reverse("theses:list"), reverse("research:create"),
+            "usto_jasur": common + housing + [reverse("core:bmi"), reverse("theses:list"),
                                               reverse("accounts:teacher_detail", args=[teacher.pk])],
-            student.username: common + [reverse("core:bmi"), reverse("housing:my"),
+            student.username: common + [reverse("core:bmi"), reverse("housing:my"), reverse("research:create"),
                                         reverse("accounts:student_detail", args=[student.pk]),
                                         reverse("theses:document", args=[thesis.pk]), reverse("housing:acts")],
         }
@@ -108,6 +108,8 @@ class PlatformTests(TestCase):
             for url in urls:
                 resp = self.client.get(url, follow=True)
                 self.assertEqual(resp.status_code, 200, f"{username} -> {url}")
+                if resp.get("Content-Type", "").startswith("text/html"):
+                    self.assertLess(len(resp.content), 300_000, f"{username} -> {url}: sahifa haddan tashqari katta")
         self.client.logout()
         resp = self.client.get(reverse("core:verify", args=[thesis.verification_code]))
         self.assertContains(resp, "Hujjat haqiqiy")
@@ -171,16 +173,56 @@ class PlatformTests(TestCase):
         thesis.refresh_from_db()
         self.assertEqual(thesis.status, Thesis.Status.APPROVED)
 
-    def test_scientific_work_evaluation(self):
+    def test_student_submits_work_teacher_confirms_scores_credited(self):
+        from decimal import Decimal
+
         teacher = User.objects.get(username="usto_jasur")
-        coauthor = User.objects.filter(thesis__supervisor=teacher).first()
+        student = User.objects.filter(thesis__supervisor=teacher).first()
+        url_create = reverse("research:create")
+        # Domla endi ilmiy ish yuklamaydi
         self.login("usto_jasur")
-        self.client.post(reverse("research:create"), {
-            "title": "Test maqola", "work_type": "article", "level": "oak", "students": [coauthor.pk],
+        self.assertEqual(self.client.get(url_create).status_code, 403)
+
+        # 1) Talaba yuklaydi — domla (ilmiy rahbari) avtomatik tanlangan
+        self.login(student.username)
+        form = self.client.get(url_create).context["form"]
+        self.assertEqual(form.fields["teacher"].initial, teacher.pk)
+        self.client.post(url_create, {
+            "title": "Test maqola", "work_type": "article", "level": "oak", "teacher": teacher.pk,
             "file": SimpleUploadedFile("a.pdf", b"%PDF-1.4"),
         })
         work = ScientificWork.objects.get(title="Test maqola")
+        self.assertEqual((work.status, work.submitted_by, work.teacher), ("teacher_review", student, teacher))
+        self.assertIn(student, work.students.all())
+        self.assertTrue(teacher.notifications.filter(title__startswith="Ilmiy ishni tasdiqlang").exists())
+
+        # Domla tasdiqlamaguncha baholovchilar baholay olmaydi
         criteria = Criterion.objects.filter(is_active=True)
+        self.login("mudir_it")
+        data = {"decision": "approved", "comment": "", **{f"c_{c.pk}": str(c.max_score) for c in criteria}}
+        self.client.post(reverse("research:evaluate", args=[work.pk]), data)
+        self.assertFalse(work.evaluations.exists())
+
+        # 2) Domla qaytaradi → talaba tuzatib qayta yuboradi
+        self.login("usto_jasur")
+        self.client.post(reverse("research:teacher_decide", args=[work.pk]), {"decision": "return", "comment": "DOI qo‘shing"})
+        work.refresh_from_db()
+        self.assertEqual(work.status, "returned")
+        self.login(student.username)
+        self.client.post(reverse("research:edit", args=[work.pk]), {
+            "title": "Test maqola", "work_type": "article", "level": "oak", "teacher": teacher.pk,
+            "link": "https://doi.org/10.1/test"})
+        work.refresh_from_db()
+        self.assertEqual(work.status, "teacher_review")
+
+        # 3) Domla tasdiqlaydi → baholashga o‘tadi
+        self.login("usto_jasur")
+        self.client.post(reverse("research:teacher_decide", args=[work.pk]), {"decision": "confirm", "comment": ""})
+        work.refresh_from_db()
+        self.assertEqual(work.status, "pending")
+
+        # 4) Uch tomon baholaydi → yakuniy ball talaba va domla hisobiga
+        before_teacher = sum(w.final_score or 0 for w in ScientificWork.objects.filter(teacher=teacher, status="approved"))
         totals = []
         for username, factor in (("mudir_it", 1.0), ("dekan_ibkt", 0.8), ("sifat", 0.6)):
             self.login(username)
@@ -192,6 +234,14 @@ class PlatformTests(TestCase):
         work.refresh_from_db()
         self.assertEqual(work.status, ScientificWork.Status.APPROVED)
         self.assertAlmostEqual(float(work.final_score), sum(totals) / 3, places=2)
+        after_teacher = sum(w.final_score or 0 for w in ScientificWork.objects.filter(teacher=teacher, status="approved"))
+        self.assertEqual(after_teacher - before_teacher, work.final_score)
+        self.login(student.username)
+        resp = self.client.get(reverse("core:bmi"))
+        self.assertContains(resp, "Test maqola")
+        self.assertGreaterEqual(resp.context["works_score"], Decimal(work.final_score))
+        self.assertTrue(student.notifications.filter(title__contains="hisobingizga yozildi").exists())
+        self.assertTrue(teacher.notifications.filter(title__contains="hisobingizga yozildi").exists())
 
     # --- Turar joy moduli ------------------------------------------------
     def test_scoring_matches_andti_formula(self):

@@ -49,21 +49,57 @@ def evaluators_for(work):
 
 
 def notify_submitted(work, resubmitted=False):
-    title = ("Ilmiy ish qayta yuborildi: " if resubmitted else "Baholash uchun yangi ilmiy ish: ") + \
-        work.teacher.short_name
+    """Domla tasdiqlagach — baholovchilarga (kafedra, dekanat, ta’lim sifati) xabar."""
+    who = work.submitted_by.short_name if work.submitted_by else work.teacher.short_name
+    title = ("Ilmiy ish qayta baholashga yuborildi: " if resubmitted else "Baholash uchun yangi ilmiy ish: ") + who
     notify(evaluators_for(work), title, work.title[:200], reverse("research:detail", args=[work.pk]), "warning")
 
 
+def _recipients(work):
+    users = list(work.students.all())
+    if work.submitted_by and work.submitted_by not in users:
+        users.append(work.submitted_by)
+    return users
+
+
 @transaction.atomic
-def resubmit(work, user):
+def submit(work, student, resubmitted=False):
+    """Talaba ishni yukladi yoki tuzatib qayta yubordi — avval ilmiy rahbar (domla) tasdig‘iga boradi."""
     work.evaluations.all().delete()
-    work.status = ScientificWork.Status.PENDING
+    work.status = ScientificWork.Status.TEACHER_REVIEW
     work.final_score = None
     work.approved_at = None
-    work.resubmitted_at = timezone.now()
+    work.teacher_confirmed_at = None
+    work.teacher_comment = ""
+    if resubmitted:
+        work.resubmitted_at = timezone.now()
     work.save()
-    log(work, user, "Qayta ishlanib, baholashga yuborildi")
-    notify_submitted(work, resubmitted=True)
+    work.students.add(student)
+    log(work, student, "Talaba qayta yubordi (domla tasdig‘iga)" if resubmitted
+        else "Talaba yukladi va tasdiqqa yubordi")
+    notify([work.teacher], f"Ilmiy ishni tasdiqlang: {student.short_name}", work.title[:200],
+           reverse("research:detail", args=[work.pk]), "warning")
+
+
+@transaction.atomic
+def teacher_decide(work, teacher, confirm, comment=""):
+    """Domla hammualliflikni tasdiqlaydi (→ baholashga) yoki izoh bilan talabaga qaytaradi."""
+    url = reverse("research:detail", args=[work.pk])
+    work.teacher_comment = comment
+    if confirm:
+        work.status = ScientificWork.Status.PENDING
+        work.teacher_confirmed_at = timezone.now()
+        work.save()
+        log(work, teacher, "Ilmiy rahbar tasdiqladi — baholashga yuborildi", comment)
+        notify_submitted(work, resubmitted=bool(work.resubmitted_at))
+        notify(_recipients(work), "Ilmiy rahbaringiz ishingizni tasdiqladi",
+               "Ish kafedra, dekanat va ta’lim sifati bo‘limi baholashiga yuborildi.", url, "info")
+    else:
+        work.status = ScientificWork.Status.RETURNED
+        work.save()
+        log(work, teacher, "Ilmiy rahbar qaytardi", comment)
+        notify(_recipients(work), "Ilmiy rahbar ishingizni qaytardi", comment, url, "danger")
+    return work
 
 
 @transaction.atomic
@@ -91,11 +127,12 @@ def save_evaluation(work, user, form):
 
     url = reverse("research:detail", args=[work.pk])
     if work.status == ScientificWork.Status.RETURNED and previous != ScientificWork.Status.RETURNED:
-        notify([work.teacher], "Ilmiy ish qayta ishlashga qaytarildi", f"{evaluation.get_role_display()}: "
-               f"{evaluation.comment}", url, "danger")
+        notify(_recipients(work) + [work.teacher], "Ilmiy ish qayta ishlashga qaytarildi",
+               f"{evaluation.get_role_display()}: {evaluation.comment}", url, "danger")
     elif work.status == ScientificWork.Status.APPROVED and previous != ScientificWork.Status.APPROVED:
-        notify([work.teacher], f"Ilmiy ishingiz tasdiqlandi — {work.final_score} ball", work.title[:200], url,
-               "success")
-        notify(work.students.all(), "Hammualliflikdagi ilmiy ish tasdiqlandi",
-               f"{work.title[:150]} — {work.final_score} ball", url, "success")
+        log(work, None, f"Tasdiqlandi: {work.final_score} ball talaba(lar) va ilmiy rahbar hisobiga yozildi")
+        notify([work.teacher], f"Ilmiy ish tasdiqlandi — {work.final_score} ball hisobingizga yozildi",
+               work.title[:200], url, "success")
+        notify(_recipients(work), f"Ilmiy ishingiz tasdiqlandi — {work.final_score} ball hisobingizga yozildi",
+               work.title[:150], url, "success")
     return evaluation

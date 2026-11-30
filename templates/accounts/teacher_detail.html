@@ -24,7 +24,7 @@
 
 <div class="page-actions">
   <div class="d-flex gap-2 flex-wrap">
-    {% if is_self %}<a href="{% url 'research:create' %}" class="btn btn-primary"><i class="bi bi-cloud-arrow-up me-1"></i>Ilmiy ish yuklash</a>{% endif %}
+    {% if is_self %}<a href="{% url 'research:list' %}?mine=1" class="btn btn-primary"><i class="bi bi-inbox me-1"></i>Tasdig‘imni kutayotgan ishlar</a>{% endif %}
     <a href="{% url 'accounts:teacher_report' teacher.pk %}" class="btn btn-gold"><i class="bi bi-file-earmark-word me-1"></i>Ilmiy faoliyat ma’lumotnomasi</a>
     {% if is_self %}<a href="{% url 'accounts:edit_contacts' %}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Aloqa ma’lumotlari</a>{% endif %}
   </div>
@@ -79,7 +79,7 @@
             <td><a href="{% url 'research:detail' w.pk %}" class="fw-600">{{ w.title|truncatechars:80 }}</a><div class="small text-muted">{{ w.publication|truncatechars:60 }}{% if w.publication_date %} · {{ w.publication_date|date:"d.m.Y" }}{% endif %}</div></td>
             <td class="small">{{ w.get_work_type_display }}<br><span class="text-muted">{{ w.get_level_display }}</span></td>
             <td class="small">{% for s in w.students.all %}{{ s.short_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
-            <td><span class="status status-{{ w.status }}">{{ w.get_status_display }}</span><div class="small text-muted mt-1">{{ w.evaluations.all|length }}/3 baho</div></td>
+            <td><span class="status status-{{ w.status_color }}">{{ w.get_status_display }}</span><div class="small text-muted mt-1">{{ w.evaluations.all|length }}/3 baho</div></td>
             <td class="text-end fw-bold">{% if w.final_score is not None %}{{ w.final_score }}{% else %}—{% endif %}</td>
           </tr>
         {% empty %}

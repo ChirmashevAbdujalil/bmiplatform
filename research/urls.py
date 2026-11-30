@@ -13,5 +13,6 @@ urlpatterns = [
     path("<int:pk>/tahrir/", views.work_form, name="edit"),
     path("<int:pk>/ochirish/", views.work_delete, name="delete"),
     path("<int:pk>/baholash/", views.work_evaluate, name="evaluate"),
+    path("<int:pk>/domla-qarori/", views.work_teacher_decide, name="teacher_decide"),
     path("<int:pk>/fayl/", views.work_file, name="file"),
 ]

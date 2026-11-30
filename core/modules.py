@@ -115,13 +115,13 @@ class BmiModule(Module):
             if user.is_kafedra:
                 b.items.append(MenuItem("BMI importi (Word)", "bi-file-earmark-arrow-up", "theses:import"))
             sections.append(b)
-        label = ("Ilmiy ishlarim" if user.is_teacher or user.is_student else "Ilmiy ishlar" if user.is_rector
-                 else "Ilmiy ishlarni baholash")
+        label = ("Talabalar ilmiy ishlari" if user.is_teacher else "Ilmiy ishlarim" if user.is_student
+                 else "Ilmiy ishlar" if user.is_rector else "Ilmiy ishlarni baholash")
         r = MenuSection("Ilmiy faoliyat", [
             MenuItem(label, "bi-journal-richtext", "research:list", badge=badges.get("works", 0),
                      match=("research:list", "research:detail", "research:edit")),
         ])
-        if user.is_teacher:
+        if user.is_student:
             r.items.append(MenuItem("Ilmiy ish yuklash", "bi-cloud-arrow-up", "research:create"))
         if user.is_sifat or user.is_admin_role:
             r.items.append(MenuItem("Baholash mezonlari", "bi-sliders", "research:criteria",

@@ -79,8 +79,8 @@ Ikki tizimdagi mazmunan bir xil rollar birlashtirildi:
 | **Kafedra** | O‘qituvchilarni Word orqali biriktiradi; talabalarga mavzu va ilmiy rahbarni (qo‘lda yoki Word orqali) biriktiradi va kelishuvga yuboradi; kafedra o‘qituvchilarining ilmiy ishlarini baholaydi |
 | **Dekanat** | Talabalarni Word yoki Excel orqali biriktiradi; fakultet bo‘yicha mavzularni kelishadi/qaytaradi; ilmiy ishlarni baholaydi; o‘qituvchi/tyutor qo‘shadi; fakultet turar joy monitoringi |
 | **Ta’lim sifati bo‘limi** | Barcha mavzularni kelishadi/qaytaradi; ilmiy ishlarni baholaydi; baholash mezonlarini boshqaradi; harakatlar jurnali |
-| **O‘qituvchi** | Yagona kabinet: BMI talabalari, ilmiy ishlari va balli + tyutorlikdagi talabalar xonadonlari, «O‘rganish & Anketa», tuzgan aktlari, ochiq muammolar |
-| **Talaba** | Yagona kabinet: ilmiy rahbari, mavzusi va tasdiqlangan hujjati; tasdiqlangan ilmiy ishlari va ballari; turar joyi, tyutori, aktlari va muammolar |
+| **O‘qituvchi** | BMI: rahbarlikdagi talabalar, talabalari yuklagan ilmiy ishlarni tasdiqlash, umumiy ball va reyting; Ijara: tyutorlikdagi talabalar xonadonlari, «O‘rganish & Anketa», aktlar |
+| **Talaba** | BMI: ilmiy rahbari, mavzusi va tasdiqlangan hujjati; ilmiy ishlarni yuklash va kuzatish, ballari; Ijara: turar joyi, tyutori, aktlari |
 
 ## Asosiy jarayonlar
 
@@ -89,9 +89,15 @@ Ikki tizimdagi mazmunan bir xil rollar birlashtirildi:
 Biror tomon izoh bilan qaytarsa → `Qaytarilgan` → kafedra tuzatib qayta yuboradi.
 Ro‘yxatda ommaviy belgilab yuborish/kelishish mumkin.
 
-**Ilmiy ish:** o‘qituvchi yuklaydi → kafedra mudiri, dekanat va ta’lim sifati bo‘limi mezonlar bo‘yicha
-alohida ball qo‘yadi → uchalasi kelishgach yakuniy ball = o‘rtacha ball; ish tasdiqlanadi va ball o‘qituvchi hamda
-hammuallif talabalar profilida ko‘rinadi. Qaytarilsa — o‘qituvchi tuzatib qayta yuboradi (baholar yangidan).
+**Ilmiy ish (maqola, tezis, monografiya, patent va boshqalar):**
+1. **Talaba** ishni yuklaydi va hammuallif domlasini tanlaydi (standart — o‘z ilmiy rahbari);
+   kursdoshlarini ham hammuallif qilib belgilashi mumkin.
+2. **Ilmiy rahbar (domla)** hammualliflikni tasdiqlaydi yoki izoh bilan talabaga qaytaradi.
+3. **Kafedra mudiri, dekanat va ta’lim sifati bo‘limi** mezonlar bo‘yicha alohida ball qo‘yadi.
+4. Uchalasi kelishgach yakuniy ball (o‘rtacha) **talaba(lar) va domla hisobiga avtomatik** yoziladi; ikkalasiga
+   bildirishnoma boradi. Statistikada o‘qituvchilar va talabalar reytingi shu ballar asosida shakllanadi.
+
+Istalgan bosqichda qaytarilsa — talaba tuzatib qayta yuboradi, ish yana domla tasdig‘idan boshlanadi.
 
 **Yuklab olish:** tasdiqlangan mavzular ro‘yxati **fakultet / kafedra / yo‘nalish / kurs / guruh / ilmiy rahbar /
 o‘quv yili** kesimida Word (rasmiy ro‘yxat) yoki Excel ko‘rinishida. Talabalar ro‘yxati ham Excel’ga eksport qilinadi.

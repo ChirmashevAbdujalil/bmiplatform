@@ -6,7 +6,7 @@
   <a href="{% url 'research:list' %}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Ro‘yxatga qaytish</a>
   <div class="d-flex gap-2">
     {% if work.file %}<a href="{% url 'research:file' work.pk %}" target="_blank" class="btn btn-light"><i class="bi bi-file-earmark-text me-1"></i>Faylni ochish</a>{% endif %}
-    {% if is_owner and work.status != 'approved' %}
+    {% if is_owner and work.is_editable %}
       <a href="{% url 'research:edit' work.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>{% if work.status == 'returned' %}Tuzatib qayta yuborish{% else %}Tahrirlash{% endif %}</a>
       <form method="post" action="{% url 'research:delete' work.pk %}">{% csrf_token %}<button class="btn btn-light text-danger" data-confirm="Ilmiy ish o‘chirilsinmi?"><i class="bi bi-trash"></i></button></form>
     {% endif %}
@@ -17,12 +17,13 @@
   <div class="col-xl-8">
     <div class="card mb-4">
       <div class="card-header justify-content-between"><span><i class="bi bi-journal-richtext"></i> {{ work.get_work_type_display }}</span>
-        <span class="status status-{{ work.status }}">{{ work.get_status_display }}</span></div>
+        <span class="status status-{{ work.status_color }}">{{ work.get_status_display }}</span></div>
       <div class="card-body">
         <h2 class="h5 fw-bold mb-3" style="color:var(--navy-800)">{{ work.title }}</h2>
         <dl class="info-list">
-          <dt>O‘qituvchi (ilmiy rahbar)</dt><dd><a href="{% url 'accounts:teacher_detail' work.teacher_id %}">{{ work.teacher.full_name }}</a></dd>
-          <dt>Talaba hammualliflar</dt><dd>{% for s in work.students.all %}<a href="{% url 'accounts:student_detail' s.pk %}">{{ s.full_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt>Yuklagan talaba</dt><dd>{% if work.submitted_by %}{% if request.user.is_student %}{{ work.submitted_by.full_name }}{% else %}<a href="{% url 'accounts:student_detail' work.submitted_by_id %}">{{ work.submitted_by.full_name }}</a>{% endif %}{% else %}—{% endif %}</dd>
+          <dt>Ilmiy rahbar (hammuallif domla)</dt><dd>{% if request.user.is_student %}{{ work.teacher.full_name }}{% else %}<a href="{% url 'accounts:teacher_detail' work.teacher_id %}">{{ work.teacher.full_name }}</a>{% endif %}</dd>
+          <dt>Talaba mualliflar</dt><dd>{% for s in work.students.all %}{% if request.user.is_student %}{{ s.full_name }}{% else %}<a href="{% url 'accounts:student_detail' s.pk %}">{{ s.full_name }}</a>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
           {% if work.other_authors %}<dt>Boshqa hammualliflar</dt><dd>{{ work.other_authors }}</dd>{% endif %}
           <dt>Nashr darajasi</dt><dd>{{ work.get_level_display }}</dd>
           <dt>Jurnal / konferensiya</dt><dd>{{ work.publication|default:"—" }}</dd>
@@ -52,6 +53,27 @@
         </table>
       </div>
     </div>
+
+    {% if work.teacher_comment %}
+    <div class="alert {% if work.status == 'returned' and not work.teacher_confirmed_at %}alert-danger{% else %}alert-info{% endif %} small"><i class="bi bi-chat-left-text me-1"></i><strong>Ilmiy rahbar izohi:</strong> {{ work.teacher_comment }}</div>
+    {% endif %}
+
+    {% if teacher_form %}
+    <div class="card mb-4" style="border-color:#bcd3f2">
+      <div class="card-header"><i class="bi bi-person-check"></i> Ilmiy rahbar sifatida qaroringiz</div>
+      <div class="card-body">
+        <p class="small text-muted">Talaba ushbu ishni siz bilan hammualliflikda yukladi. Tasdiqlasangiz, ish kafedra, dekanat va ta’lim sifati bo‘limi baholashiga yuboriladi; tasdiqlangan ball <strong>talaba va sizning hisobingizga</strong> avtomatik yoziladi.</p>
+        <form method="post" action="{% url 'research:teacher_decide' work.pk %}">{% csrf_token %}
+          <label class="form-label">Izoh (qaytarishda majburiy)</label>
+          {{ teacher_form.comment }}
+          <div class="d-flex gap-2 mt-3">
+            <button name="decision" value="confirm" class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Tasdiqlayman — baholashga yuborish</button>
+            <button name="decision" value="return" class="btn btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Talabaga qaytarish</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
 
     {% if form %}
     <div class="card mb-4" style="border-color:#d9c690">
@@ -84,11 +106,24 @@
   </div>
 
   <div class="col-xl-4">
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-signpost-split"></i> Jarayon bosqichlari</div>
+      <div class="card-body py-1">
+        {% for label, state, info in steps %}
+        <div class="approval-step">
+          <span class="step-icon {% if state == 'done' %}step-done{% elif state == 'wait' %}step-wait{% elif state == 'back' %}step-back{% else %}step-none{% endif %}">
+            <i class="bi {% if state == 'done' %}bi-check2{% elif state == 'back' %}bi-arrow-counterclockwise{% elif state == 'wait' %}bi-hourglass-split{% else %}bi-circle{% endif %}"></i></span>
+          <div><div class="fw-600">{{ forloop.counter }}. {{ label }}</div><div class="small text-muted">{{ info }}</div></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
     <div class="card mb-4 text-center">
       <div class="card-body">
         <div class="small-caps mb-2">Yakuniy markazlashgan ball</div>
         <div style="font-size:2.6rem;font-weight:800;color:var(--navy-800);line-height:1">{% if work.final_score is not None %}{{ work.final_score }}{% else %}—{% endif %}</div>
         <div class="text-muted small mt-1">{{ work.max_total }} balldan · uch tomon bahosining o‘rtachasi</div>
+        {% if work.status == 'approved' %}<div class="small mt-2 text-success"><i class="bi bi-check2-all"></i> Talaba(lar) va ilmiy rahbar hisobiga yozilgan</div>{% endif %}
       </div>
     </div>
     <div class="card mb-4">

@@ -42,13 +42,18 @@ class ScientificWork(models.Model):
         LOCAL = "local", "OTM miqyosida"
 
     class Status(models.TextChoices):
+        TEACHER_REVIEW = "teacher_review", "Ilmiy rahbar tasdig‘ida"
         PENDING = "pending", "Baholashda"
         APPROVED = "approved", "Tasdiqlangan"
         RETURNED = "returned", "Qaytarilgan"
 
     teacher = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="scientific_works",
-        verbose_name="O‘qituvchi", limit_choices_to={"role": "teacher"},
+        verbose_name="Ilmiy rahbar (hammuallif domla)", limit_choices_to={"role": "teacher"},
+    )
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="submitted_works", verbose_name="Yuklagan talaba",
     )
     students = models.ManyToManyField(
         settings.AUTH_USER_MODEL, related_name="coauthored_works", blank=True,
@@ -67,7 +72,9 @@ class ScientificWork(models.Model):
         validators=[FileExtensionValidator(["pdf", "doc", "docx", "jpg", "jpeg", "png", "zip"])],
     )
 
-    status = models.CharField("Holati", max_length=20, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField("Holati", max_length=20, choices=Status.choices, default=Status.TEACHER_REVIEW)
+    teacher_confirmed_at = models.DateTimeField("Domla tasdiqlagan sana", null=True, blank=True)
+    teacher_comment = models.TextField("Domla izohi", blank=True)
     final_score = models.DecimalField("Yakuniy ball", max_digits=6, decimal_places=2, null=True, blank=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
     resubmitted_at = models.DateTimeField(null=True, blank=True)
@@ -87,7 +94,13 @@ class ScientificWork(models.Model):
 
     @property
     def status_color(self):
-        return {"pending": "warning", "approved": "success", "returned": "danger"}.get(self.status, "secondary")
+        return {"teacher_review": "info", "pending": "warning", "approved": "success",
+                "returned": "danger"}.get(self.status, "secondary")
+
+    @property
+    def is_editable(self):
+        """Talaba tahrirlay oladimi: domla tasdig‘ida yoki qaytarilgan holatda."""
+        return self.status in (self.Status.TEACHER_REVIEW, self.Status.RETURNED)
 
     @property
     def max_total(self):

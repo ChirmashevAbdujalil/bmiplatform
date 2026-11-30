@@ -153,6 +153,7 @@ a { text-decoration: none; }
 .status-warning, .status-pending { background: #fdf3e1; color: #9a6514; }
 .status-success, .status-approved { background: #e3f3ea; color: var(--success); }
 .status-danger, .status-returned { background: #fbe6e4; color: var(--danger); }
+.status-info, .status-teacher_review { background: #e6f0fb; color: var(--primary); }
 
 /* ---------- Forms & buttons ---------- */
 .form-control, .form-select { border-color: #d6dde8; border-radius: 8px; padding: .5rem .75rem; font-size: .9rem; }

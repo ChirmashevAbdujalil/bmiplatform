@@ -31,6 +31,8 @@ def platform(request):
         badges["works"] = scope_works(user).filter(status=ScientificWork.Status.PENDING).exclude(
             evaluations__role=role).count()
     elif user.is_teacher:
+        badges["works"] = scope_works(user).filter(status=ScientificWork.Status.TEACHER_REVIEW).count()
+    elif user.is_student:
         badges["works"] = scope_works(user).filter(status=ScientificWork.Status.RETURNED).count()
     if user.has_housing and not user.is_student:
         from housing.permissions import scope_houses

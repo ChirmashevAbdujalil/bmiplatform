@@ -4,6 +4,7 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.shortcuts import redirect
 
 
@@ -108,5 +109,5 @@ def scope_works(user):
     if user.is_teacher:
         return qs.filter(teacher=user)
     if user.is_student:
-        return qs.filter(students=user, status=ScientificWork.Status.APPROVED)
+        return qs.filter(Q(students=user) | Q(submitted_by=user)).distinct()
     return qs.none()

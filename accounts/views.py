@@ -307,7 +307,7 @@ def _student_context(request, student, mode="full"):
     if thesis and viewer.is_student and thesis.status == Thesis.Status.DRAFT:
         thesis = None  # talaba loyiha holatidagi ma’lumotni ko‘rmaydi
     if viewer.is_student:
-        works = ScientificWork.objects.filter(students=student, status=ScientificWork.Status.APPROVED)
+        works = ScientificWork.objects.filter(students=student)
     else:
         works = scope_works(viewer).filter(students=student) if not viewer.is_teacher else \
             ScientificWork.objects.filter(students=student, teacher=viewer)

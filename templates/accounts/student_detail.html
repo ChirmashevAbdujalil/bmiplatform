@@ -26,7 +26,7 @@
   <div class="col-md-4"><a href="#bmi" class="text-reset"><div class="stat-card tone-navy"><div class="stat-icon"><i class="bi bi-journal-bookmark"></i></div>
     <div class="stat-value fs-5 mt-2">{% if thesis %}{{ thesis.get_status_display }}{% else %}Biriktirilmagan{% endif %}</div><div class="stat-label">Bitiruv malakaviy ishi</div></div></a></div>
   <div class="col-md-4"><a href="#ilmiy" class="text-reset"><div class="stat-card tone-gold"><div class="stat-icon"><i class="bi bi-award"></i></div>
-    <div class="stat-value fs-5 mt-2">{{ works_score|floatformat:2 }} ball</div><div class="stat-label">Tasdiqlangan ilmiy ishlar: {{ works|length }} ta</div></div></a></div>
+    <div class="stat-value fs-5 mt-2">{{ works_score|floatformat:2 }} ball</div><div class="stat-label">Ilmiy ishlar: {{ works|length }} ta</div></div></a></div>
   {% if housing %}<div class="col-md-4"><a href="#turar-joy" class="text-reset"><div class="stat-card {% if housing.residence.status in 'xavfli qoniqarsiz' %}tone-red{% elif housing.residence.status == 'yaxshi' %}tone-green{% else %}tone-amber{% endif %}"><div class="stat-icon"><i class="bi bi-house-heart"></i></div>
     <div class="stat-value fs-5 mt-2">{{ housing.residence.get_status_display|default:"Kuzatilmagan" }}</div><div class="stat-label">Turar joy · {{ housing.residence.get_housing_type_display|default:"—" }}</div></div></a></div>{% endif %}
 </div>{% endif %}
@@ -154,7 +154,8 @@
   {% if mode != 'housing' %}
   <div class="col-12" id="ilmiy">
     <div class="card">
-      <div class="card-header"><i class="bi bi-award"></i> {% if request.user.is_student %}Tasdiqlangan ilmiy ishlarim va ballarim{% else %}Ilmiy ishlar (hammualliflikda){% endif %}</div>
+      <div class="card-header justify-content-between"><span><i class="bi bi-award"></i> {% if request.user.is_student %}Ilmiy ishlarim va ballarim{% else %}Ilmiy ishlar (talaba muallifligida){% endif %}</span>
+        {% if is_self %}<a href="{% url 'research:create' %}" class="btn btn-sm btn-primary"><i class="bi bi-cloud-arrow-up me-1"></i>Ilmiy ish yuklash</a>{% endif %}</div>
       <div class="table-responsive"><table class="table table-hover">
         <thead><tr><th>Nomi</th><th>Turi</th><th>Darajasi</th><th>Ilmiy rahbar</th><th>Nashr</th><th>Holati</th><th class="text-end">Ball</th></tr></thead>
         <tbody>
@@ -165,11 +166,11 @@
             <td class="small">{{ w.get_level_display }}</td>
             <td class="small">{{ w.teacher.short_name }}</td>
             <td class="small">{{ w.publication|truncatechars:50 }}{% if w.publication_date %}<br><span class="text-muted">{{ w.publication_date|date:"d.m.Y" }}</span>{% endif %}</td>
-            <td><span class="status status-{{ w.status }}">{{ w.get_status_display }}</span></td>
+            <td><span class="status status-{{ w.status_color }}">{{ w.get_status_display }}</span></td>
             <td class="text-end fw-bold" style="color:var(--navy-800)">{% if w.final_score is not None %}{{ w.final_score }}{% else %}—{% endif %}</td>
           </tr>
         {% empty %}
-          <tr><td colspan="7"><div class="empty-state"><i class="bi bi-journal"></i>Tasdiqlangan ilmiy ishlar hozircha yo‘q</div></td></tr>
+          <tr><td colspan="7"><div class="empty-state"><i class="bi bi-journal"></i>Ilmiy ishlar hozircha yo‘q{% if is_self %} — maqola, tezis yoki boshqa ishingizni yuklang{% endif %}</div></td></tr>
         {% endfor %}
         </tbody>
       </table></div>
