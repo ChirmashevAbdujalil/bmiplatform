@@ -4,7 +4,7 @@
 {% block content %}
 <div class="profile-hero mb-4">
   <div class="d-flex align-items-center gap-4 flex-wrap position-relative">
-    <span class="avatar avatar-lg">{{ student.initials }}</span>
+    {% avatar student "avatar-lg" %}
     <div class="flex-grow-1">
       <div class="small-caps" style="color:var(--gold)">Talaba</div>
       <h2>{{ student.full_name }}</h2>
@@ -59,7 +59,7 @@
           <div class="small-caps mb-2">Ilmiy rahbar</div>
           {% if thesis.supervisor %}
           <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-3" style="background:#f6f8fb">
-            <span class="avatar">{{ thesis.supervisor.initials }}</span>
+            {% avatar thesis.supervisor "" %}
             <div class="flex-grow-1"><div class="fw-600">{{ thesis.supervisor.full_name }}</div>
               <div class="small text-muted">{{ thesis.supervisor.teacher_profile.position }}{% if thesis.supervisor.teacher_profile.degree %}, {{ thesis.supervisor.teacher_profile.degree }}{% endif %}</div>
               {% if thesis.supervisor.phone or thesis.supervisor.email %}<div class="small text-muted">{{ thesis.supervisor.phone }} {{ thesis.supervisor.email }}</div>{% endif %}</div>
@@ -100,7 +100,7 @@
           <dt>Ta’lim shakli</dt><dd>{{ profile.get_education_form_display }}</dd>
           <dt>Telefon</dt><dd>{{ student.phone|default:"—" }}</dd>
         </dl>
-        {% if is_self %}<a href="{% url 'accounts:edit_contacts' %}" class="btn btn-light btn-sm mt-3"><i class="bi bi-pencil me-1"></i>Aloqa ma’lumotlarini yangilash</a>{% endif %}
+        {% if is_self %}<a href="{% url 'accounts:edit_profile' %}" class="btn btn-light btn-sm mt-3"><i class="bi bi-pencil me-1"></i>Profilni tahrirlash (rasm, telefon)</a>{% endif %}
       </div>
     </div>
   </div>
@@ -129,7 +129,7 @@
           </div>
           <div class="col-lg-3">
             <div class="small-caps mb-2">Mas’ul tyutor</div>
-            {% if r.tutor %}<div class="d-flex gap-2 align-items-center p-3 rounded-3" style="background:#f6f8fb"><span class="avatar">{{ r.tutor.initials }}</span>
+            {% if r.tutor %}<div class="d-flex gap-2 align-items-center p-3 rounded-3" style="background:#f6f8fb">{% avatar r.tutor "" %}
               <div><div class="fw-600">{{ r.tutor.full_name }}</div><div class="small text-muted">{{ r.tutor.department.name|default:"" }}</div>{% if r.tutor.phone %}<a href="tel:{{ r.tutor.phone }}" class="small">{{ r.tutor.phone }}</a>{% endif %}</div></div>
             {% else %}<div class="text-muted small">Tyutor biriktirilmagan</div>{% endif %}
             {% if housing.last_act %}

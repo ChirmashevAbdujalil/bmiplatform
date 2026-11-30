@@ -1,12 +1,12 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load bmi %}
 {% block title %}Profil{% endblock %}
-{% block page_title %}Profil{% endblock %}
+{% block page_title %}Mening profilim{% endblock %}
 {% block content %}
 {% with u=request.user %}
 <div class="profile-hero mb-4">
   <div class="d-flex align-items-center gap-4 flex-wrap position-relative">
-    <span class="avatar avatar-lg">{{ u.initials }}</span>
-    <div>
+    {% avatar u "avatar-lg" %}
+    <div class="flex-grow-1">
       <div class="small-caps" style="color:var(--gold)">{{ u.get_role_display }}</div>
       <h2>{{ u.full_name|default:u.username }}</h2>
       <div class="meta mt-1">{{ u.unit_name|default:UNIVERSITY_NAME }}</div>
@@ -18,15 +18,9 @@
     </div>
   </div>
 </div>
-<div class="row"><div class="col-lg-6">
-  <div class="card"><div class="card-header"><i class="bi bi-telephone"></i> Aloqa ma’lumotlari</div>
-    <div class="card-body">
-      <form method="post">{% csrf_token %}{% include "partials/form_fields.html" %}
-        <button class="btn btn-primary mt-3">Saqlash</button>
-        <a href="{% url 'accounts:password_change' %}" class="btn btn-light mt-3"><i class="bi bi-key me-1"></i>Parolni almashtirish</a>
-      </form>
-    </div>
-  </div>
-</div></div>
+<div class="d-flex gap-2">
+  <a href="{% url 'accounts:edit_profile' %}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Profilni tahrirlash</a>
+  <a href="{% url 'accounts:password_change' %}" class="btn btn-light"><i class="bi bi-key me-1"></i>Parolni almashtirish</a>
+</div>
 {% endwith %}
 {% endblock %}

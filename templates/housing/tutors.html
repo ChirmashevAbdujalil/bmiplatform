@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load bmi %}
 {% block title %}Xodimlar va tyutorlar{% endblock %}
 {% block page_title %}Xodimlar va tyutorlar faoliyati{% endblock %}
 {% block content %}
@@ -11,7 +11,7 @@
 {% for t in tutors %}
   <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
     <div class="d-flex gap-3 align-items-center mb-3">
-      <span class="avatar" style="width:46px;height:46px">{{ t.initials }}</span>
+      {% avatar t "" "width:46px;height:46px" %}
       <div class="flex-grow-1"><a href="{% url 'accounts:teacher_detail' t.pk %}" class="fw-bold">{{ t.full_name }}</a>
         <div class="small text-muted">{{ t.department.name|default:"—" }}</div>
         {% if t.teacher_profile.specialty %}<div class="small text-success fw-600"><i class="bi bi-book"></i> {{ t.teacher_profile.specialty }}</div>{% endif %}</div>

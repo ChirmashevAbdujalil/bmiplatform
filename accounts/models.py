@@ -25,6 +25,7 @@ class User(AbstractUser):
         related_name="users", verbose_name="Kafedra",
     )
     must_change_password = models.BooleanField("Parolni almashtirishi shart", default=False)
+    avatar = models.ImageField("Profil rasmi", upload_to="avatars/%Y/", null=True, blank=True)
 
     class Meta:
         verbose_name = "Foydalanuvchi"

@@ -33,7 +33,7 @@
         <tr>
           <td><span class="rank-badge {% if order == 'score' and page.number == 1 and forloop.counter <= 3 %}rank-{{ forloop.counter }}{% endif %}">{{ page.start_index|add:forloop.counter0 }}</span></td>
           <td><a href="{% url 'accounts:teacher_detail' t.pk %}" class="d-flex align-items-center gap-2 text-reset">
-            <span class="avatar">{{ t.initials }}</span><span><span class="fw-600 d-block">{{ t.full_name }}</span><span class="small text-muted">{{ t.username }}</span></span></a></td>
+            {% avatar t "" %}<span><span class="fw-600 d-block">{{ t.full_name }}</span><span class="small text-muted">{{ t.username }}</span></span></a></td>
           <td class="small">{{ t.department.name|default:"—" }}</td>
           <td class="small">{{ t.teacher_profile.position|default:"—" }}{% if t.teacher_profile.degree %}<br><span class="text-muted">{{ t.teacher_profile.degree }}</span>{% endif %}</td>
           <td class="text-center">{{ t.students_count }}</td>

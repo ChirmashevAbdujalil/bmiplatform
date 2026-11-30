@@ -85,7 +85,7 @@
 
     <div class="dropdown">
       <button class="btn btn-light d-flex align-items-center gap-2 py-1 ps-1 pe-2" data-bs-toggle="dropdown">
-        <span class="avatar">{{ u.initials }}</span>
+        {% avatar u "" %}
         <span class="text-start d-none d-md-block lh-sm">
           <span class="d-block fw-600 small">{{ u.short_name }}</span>
           <span class="d-block text-muted" style="font-size:.7rem">{{ u.get_role_display }}</span>
@@ -94,7 +94,8 @@
       </button>
       <ul class="dropdown-menu dropdown-menu-end shadow-sm">
         <li><a class="dropdown-item" href="{% url 'core:dashboard' %}"><i class="bi bi-grid-3x3-gap me-2"></i>Platformalar</a></li>
-        <li><a class="dropdown-item" href="{% url 'accounts:my_profile' %}"><i class="bi bi-person me-2"></i>Profil</a></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:my_profile' %}"><i class="bi bi-person me-2"></i>Mening profilim</a></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:edit_profile' %}"><i class="bi bi-camera me-2"></i>Profilni tahrirlash</a></li>
         <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="bi bi-key me-2"></i>Parolni almashtirish</a></li>
         <li><hr class="dropdown-divider"></li>
         <li>

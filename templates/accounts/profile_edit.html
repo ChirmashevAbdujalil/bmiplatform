@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% load bmi %}
+{% block title %}Profilni tahrirlash{% endblock %}
+{% block page_title %}Profilni tahrirlash{% endblock %}
+{% block content %}
+{% with u=request.user %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="card text-center">
+      <div class="card-header"><i class="bi bi-person-bounding-box"></i> Profil rasmi</div>
+      <div class="card-body">
+        <div class="mb-3 d-flex justify-content-center" id="avatarPreview">{% avatar u "avatar-xl" %}</div>
+        <div class="fw-bold" style="color:var(--navy-800)">{{ u.full_name|default:u.username }}</div>
+        <div class="small text-muted mb-3">{{ u.get_role_display }}{% if u.unit_name %} · {{ u.unit_name }}{% endif %}</div>
+        <label class="btn btn-primary btn-sm mb-2"><i class="bi bi-camera me-1"></i>{% if u.avatar %}Rasmni almashtirish{% else %}Rasm yuklash{% endif %}
+          <input type="file" name="avatar_file" id="id_avatar_file" accept="image/jpeg,image/png,image/webp" class="d-none"></label>
+        {% if form.remove_avatar %}<div class="form-check d-inline-flex gap-2 justify-content-center w-100">{{ form.remove_avatar }} <label class="form-check-label small" for="id_remove_avatar">{{ form.remove_avatar.label }}</label></div>{% endif %}
+        <div class="form-text">{{ form.avatar_file.help_text }}</div>
+        {% for e in form.avatar_file.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-lines-fill"></i> Shaxsiy ma’lumotlar</div>
+      <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="row g-3">
+          {% for field in form %}{% if field.name != "avatar_file" and field.name != "remove_avatar" %}
+          <div class="col-md-6">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          {% endif %}{% endfor %}
+          <div class="col-md-6"><label class="form-label">Login</label><input class="form-control" value="{{ u.username }}" disabled></div>
+        </div>
+        <div class="d-flex gap-2 mt-4 flex-wrap">
+          <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Saqlash</button>
+          <a href="{% url 'accounts:my_profile' %}" class="btn btn-light">Bekor qilish</a>
+          <a href="{% url 'accounts:password_change' %}" class="btn btn-light ms-auto"><i class="bi bi-key me-1"></i>Parolni almashtirish</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+{% endwith %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("id_avatar_file").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = document.createElement("img"); img.className = "avatar avatar-xl avatar-img"; img.src = URL.createObjectURL(f);
+  const box = document.getElementById("avatarPreview"); box.innerHTML = ""; box.appendChild(img);
+  const rm = document.getElementById("id_remove_avatar"); if (rm) rm.checked = false;
+});
+</script>
+{% endblock %}

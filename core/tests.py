@@ -388,3 +388,69 @@ class PlatformTests(TestCase):
         self.assertRedirects(resp, reverse("accounts:student_detail", args=[student.pk]))
         r = student.residence
         self.assertEqual((r.house, r.tutor, r.permanent_address, r.address), (house, teacher, "Namangan", house.address))
+
+
+class ProfileAvatarTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0, stdout=io.StringIO())
+
+    def setUp(self):
+        import tempfile
+
+        from django.test import override_settings
+
+        self._media = tempfile.TemporaryDirectory()
+        self._override = override_settings(MEDIA_ROOT=self._media.name)
+        self._override.enable()
+
+    def tearDown(self):
+        self._override.disable()
+        self._media.cleanup()
+
+    def _post(self, user, **extra):
+        data = {"last_name": user.last_name, "first_name": user.first_name, "middle_name": user.middle_name,
+                "phone": "+998 90 777 66 55", "email": "", **extra}
+        return self.client.post(reverse("accounts:edit_profile"), data)
+
+    def test_every_role_can_upload_avatar(self):
+        for username in ("admin", "rektor", "moderator", "sifat", "dekan_ibkt", "mudir_it", "usto_jasur",
+                         "ADTI-25001"):
+            user = User.objects.get(username=username)
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(reverse("accounts:edit_profile")).status_code, 200, username)
+            resp = self._post(user, avatar_file=SimpleUploadedFile("me.png", png_bytes(), content_type="image/png"))
+            self.assertRedirects(resp, reverse("accounts:my_profile"), fetch_redirect_response=False)
+            user.refresh_from_db()
+            self.assertTrue(user.avatar, username)
+            self.assertEqual((user.avatar.width, user.avatar.height), (400, 400))
+            self.assertEqual(user.phone, "+998 90 777 66 55")
+            # Rasm yuqori panelda (va profilda) ko‘rinadi
+            self.assertContains(self.client.get(reverse("accounts:my_profile"), follow=True), user.avatar.url)
+
+    def test_remove_and_reject_non_image(self):
+        user = User.objects.get(username="usto_jasur")
+        self.client.force_login(user)
+        self._post(user, avatar_file=SimpleUploadedFile("me.png", png_bytes(), content_type="image/png"))
+        user.refresh_from_db()
+        old = user.avatar.name
+        resp = self._post(user, avatar_file=SimpleUploadedFile("x.png", b"not an image", content_type="image/png"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "rasm emas")
+        user.refresh_from_db()
+        self.assertEqual(user.avatar.name, old)
+        self._post(user, remove_avatar="on")
+        user.refresh_from_db()
+        self.assertFalse(user.avatar)
+
+    def test_official_name_locked_for_student_but_editable_for_staff(self):
+        student = User.objects.get(username="ADTI-25001")
+        self.client.force_login(student)
+        self._post(student, last_name="Boshqa")
+        student.refresh_from_db()
+        self.assertNotEqual(student.last_name, "Boshqa")
+        dean = User.objects.get(username="dekan_ibkt")
+        self.client.force_login(dean)
+        self._post(dean, last_name="Yangiyev")
+        dean.refresh_from_db()
+        self.assertEqual(dean.last_name, "Yangiyev")

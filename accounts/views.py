@@ -20,7 +20,7 @@ from research.models import ScientificWork
 from theses.models import Thesis
 
 from . import services
-from .forms import ImportForm, LoginForm, OwnProfileForm, StudentForm, StyledPasswordChangeForm, TeacherForm
+from .forms import ImportForm, LoginForm, ProfileEditForm, StudentForm, StyledPasswordChangeForm, TeacherForm
 from .models import StudentProfile, User
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -101,22 +101,36 @@ def my_profile(request):
         return redirect("accounts:teacher_detail", user.pk)
     if user.is_student:
         return redirect("accounts:student_detail", user.pk)
-    form = OwnProfileForm(request.POST or None, instance=user)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Ma’lumotlar saqlandi.")
-        return redirect("accounts:my_profile")
-    return render(request, "accounts/manager_profile.html", {"form": form})
+    return render(request, "accounts/manager_profile.html")
 
 
 @login_required
-def edit_contacts(request):
-    form = OwnProfileForm(request.POST or None, instance=request.user)
+def edit_profile(request):
+    """Barcha rollar: o‘z profilini tahrirlash va profil rasmini qo‘yish."""
+    from .avatars import remove_avatar
+
+    user = request.user
+    form = ProfileEditForm(request.POST or None, request.FILES or None, instance=user)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Aloqa ma’lumotlari yangilandi.")
+        with transaction.atomic():
+            form.save()
+            if form.cleaned_data.get("remove_avatar") and not form.cleaned_data.get("avatar_file"):
+                remove_avatar(user)
+            processed = getattr(form, "processed_avatar", None)
+            if processed is not None:
+                old = user.avatar.name if user.avatar else None
+                user.avatar.save(processed.name, processed, save=True)
+                if old and old != user.avatar.name:
+                    user.avatar.storage.delete(old)
+            if user.is_teacher and "specialty" in form.cleaned_data:
+                from .models import TeacherProfile
+
+                tp, _ = TeacherProfile.objects.get_or_create(user=user)
+                tp.specialty = form.cleaned_data["specialty"]
+                tp.save(update_fields=["specialty"])
+        messages.success(request, "Profilingiz yangilandi ✓")
         return redirect("accounts:my_profile")
-    return render(request, "accounts/contacts_form.html", {"form": form})
+    return render(request, "accounts/profile_edit.html", {"form": form})
 
 
 # ---------------------------------------------------------------------------

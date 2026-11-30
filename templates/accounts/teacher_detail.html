@@ -1,10 +1,10 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load bmi %}
 {% block title %}{{ teacher.full_name }}{% endblock %}
 {% block page_title %}{% if is_self %}Mening profilim{% else %}O‘qituvchi profili{% endif %}{% endblock %}
 {% block content %}
 <div class="profile-hero mb-4">
   <div class="d-flex align-items-center gap-4 flex-wrap position-relative">
-    <span class="avatar avatar-lg">{{ teacher.initials }}</span>
+    {% avatar teacher "avatar-lg" %}
     <div class="flex-grow-1">
       <div class="small-caps" style="color:var(--gold)">O‘qituvchi</div>
       <h2>{{ teacher.full_name }}</h2>
@@ -26,7 +26,7 @@
   <div class="d-flex gap-2 flex-wrap">
     {% if is_self %}<a href="{% url 'research:list' %}?mine=1" class="btn btn-primary"><i class="bi bi-inbox me-1"></i>Tasdig‘imni kutayotgan ishlar</a>{% endif %}
     <a href="{% url 'accounts:teacher_report' teacher.pk %}" class="btn btn-gold"><i class="bi bi-file-earmark-word me-1"></i>Ilmiy faoliyat ma’lumotnomasi</a>
-    {% if is_self %}<a href="{% url 'accounts:edit_contacts' %}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Aloqa ma’lumotlari</a>{% endif %}
+    {% if is_self %}<a href="{% url 'accounts:edit_profile' %}" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Profilni tahrirlash</a>{% endif %}
   </div>
   {% if request.user.is_kafedra or request.user.is_dekanat %}
   <div class="d-flex gap-2">

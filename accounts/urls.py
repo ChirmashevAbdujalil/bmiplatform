@@ -10,7 +10,7 @@ urlpatterns = [
     path("chiqish/", auth_views.LogoutView.as_view(), name="logout"),
     path("parol/", views.password_change, name="password_change"),
     path("profil/", views.my_profile, name="my_profile"),
-    path("profil/aloqa/", views.edit_contacts, name="edit_contacts"),
+    path("profil/tahrirlash/", views.edit_profile, name="edit_profile"),
 
     path("oqituvchilar/", views.teacher_list, name="teacher_list"),
     path("oqituvchilar/yangi/", views.teacher_form, name="teacher_create"),

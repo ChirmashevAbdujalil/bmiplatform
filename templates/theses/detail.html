@@ -31,7 +31,7 @@
           <div class="col-md-6">
             <div class="small-caps mb-2">Talaba</div>
             <a href="{% url 'accounts:student_detail' thesis.student_id %}" class="d-flex align-items-center gap-3 p-3 rounded-3 text-reset" style="background:#f6f8fb">
-              <span class="avatar">{{ thesis.student.initials }}</span>
+              {% avatar thesis.student "" %}
               <div><div class="fw-600">{{ thesis.student.full_name }}</div>
                 <div class="small text-muted">ID {{ p.student_id }} · {{ p.course }}-kurs · {{ p.group_name }}</div></div></a>
           </div>
@@ -39,7 +39,7 @@
             <div class="small-caps mb-2">Ilmiy rahbar</div>
             {% if thesis.supervisor %}
             <a href="{% url 'accounts:teacher_detail' thesis.supervisor_id %}" class="d-flex align-items-center gap-3 p-3 rounded-3 text-reset" style="background:#f6f8fb">
-              <span class="avatar">{{ thesis.supervisor.initials }}</span>
+              {% avatar thesis.supervisor "" %}
               <div><div class="fw-600">{{ thesis.supervisor.full_name }}</div>
                 <div class="small text-muted">{{ thesis.supervisor.teacher_profile.position|default:"" }} · yuklama: {{ supervisor_load }}{% if supervisor_max %}/{{ supervisor_max }}{% endif %} talaba</div></div></a>
             {% else %}<div class="text-muted p-3">Biriktirilmagan</div>{% endif %}

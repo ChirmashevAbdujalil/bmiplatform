@@ -137,6 +137,16 @@ Har bir importda jadvalning birinchi qatori sarlavha; ustunlar **sarlavhadagi so
 Qayta import yozuvlarni takrorlamaydi — yangilaydi. Yangi hisoblar uchun login-parollar ekranda ko‘rsatiladi va
 Word faylda yuklab olinadi; foydalanuvchi birinchi kirishda parolni almashtirishi shart.
 
+## Profil va profil rasmi
+
+Har bir foydalanuvchi (barcha rollar) **Profilni tahrirlash** sahifasida (`/profil/tahrirlash/`, yuqori o‘ngdagi
+profil menyusi orqali) o‘z rasmini yuklaydi, almashtiradi yoki o‘chiradi, telefon va e-mailni yangilaydi;
+o‘qituvchi mutaxassisligini ham kiritadi. Rasm JPG/PNG/WEBP, 5 MB gacha; serverda kvadrat qilib qirqiladi va
+400×400 ga keltiriladi. Rasm platformadagi barcha ro‘yxat va profillarda initsiallar o‘rnida chiqadi.
+Talaba va o‘qituvchining F.I.Sh. rasmiy ma’lumot bo‘lgani uchun uni dekanat / kafedra o‘zgartiradi.
+
+Serverda (`DJANGO_DEBUG=0`) yuklangan fayllar (`media/`) veb-server (masalan, nginx) orqali berilishi kerak.
+
 ## Sozlamalar (muhit o‘zgaruvchilari)
 
 | O‘zgaruvchi | Ma’nosi |

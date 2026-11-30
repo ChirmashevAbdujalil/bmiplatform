@@ -151,12 +151,49 @@ class StudentForm(BaseUserForm):
         return profile
 
 
-class OwnProfileForm(StyledFormMixin, forms.ModelForm):
+class ProfileEditForm(StyledFormMixin, forms.ModelForm):
+    """Har bir foydalanuvchi o‘z profilini tahrirlaydi: rasm, aloqa ma’lumotlari.
+
+    Talaba va o‘qituvchining F.I.Sh. rasmiy ma’lumot — uni dekanat / kafedra o‘zgartiradi.
+    """
+
+    avatar_file = forms.FileField(label="Profil rasmi", required=False,
+                                  help_text="JPG, PNG yoki WEBP, 5 MB gacha. Rasm avtomatik kvadrat qilib qirqiladi.")
+    remove_avatar = forms.BooleanField(label="Joriy rasmni o‘chirish", required=False)
+    specialty = forms.CharField(label="Mutaxassislik yo‘nalishi / fani", required=False)
+
     class Meta:
         model = User
-        fields = ["phone", "email"]
-        labels = {"email": "E-mail"}
+        fields = ["last_name", "first_name", "middle_name", "phone", "email"]
+        labels = {"last_name": "Familiya", "first_name": "Ism", "email": "E-mail"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        user = self.instance
+        if user.is_student or user.is_teacher:
+            for f in ("last_name", "first_name", "middle_name"):
+                self.fields[f].disabled = True
+                self.fields[f].help_text = "Rasmiy ma’lumot — o‘zgartirish uchun dekanat yoki kafedraga murojaat qiling."
+        else:
+            self.fields["last_name"].required = True
+            self.fields["first_name"].required = True
+        if user.is_teacher:
+            tp = getattr(user, "teacher_profile", None)
+            self.fields["specialty"].initial = tp.specialty if tp else ""
+        else:
+            del self.fields["specialty"]
+        if not user.avatar:
+            del self.fields["remove_avatar"]
         self._style()
+        self.fields["avatar_file"].widget.attrs.update({"accept": "image/jpeg,image/png,image/webp"})
+
+    def clean_avatar_file(self):
+        from .avatars import AvatarError, process_avatar
+
+        f = self.cleaned_data.get("avatar_file")
+        if f:
+            try:
+                self.processed_avatar = process_avatar(f)
+            except AvatarError as exc:
+                raise forms.ValidationError(str(exc))
+        return f

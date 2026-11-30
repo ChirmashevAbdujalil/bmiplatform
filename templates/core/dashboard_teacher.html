@@ -5,7 +5,7 @@
 {% with u=request.user %}
 <div class="profile-hero mb-4">
   <div class="d-flex align-items-center gap-4 flex-wrap position-relative">
-    <span class="avatar avatar-lg">{{ u.initials }}</span>
+    {% avatar u "avatar-lg" %}
     <div class="flex-grow-1">
       <div class="small-caps" style="color:var(--gold)">O‘qituvchi · ilmiy rahbar</div>
       <h2>{{ u.full_name }}</h2>

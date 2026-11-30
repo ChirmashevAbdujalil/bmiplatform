@@ -65,3 +65,17 @@ def in_list(value, words):
 def is_active(item, current):
     """Menyu bandi joriy sahifaga mosmi: {% if item|is_active:current_view %}."""
     return item.is_active(current)
+
+
+@register.simple_tag
+def avatar(user, css="", style=""):
+    """Profil rasmi yoki (rasm bo‘lmasa) ism-familiya bosh harflari."""
+    from django.utils.html import format_html
+
+    if user is None:
+        return ""
+    cls = f"avatar {css}".strip()
+    if getattr(user, "avatar", None):
+        return format_html('<img src="{}" alt="{}" class="{} avatar-img" style="{}">', user.avatar.url,
+                           user.full_name, cls, style)
+    return format_html('<span class="{}" style="{}">{}</span>', cls, style, user.initials)
